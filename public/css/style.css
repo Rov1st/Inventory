@@ -1,0 +1,29 @@
+.btn-asabri {
+    background-color: #22262f !important;
+    color: white !important;
+    border-radius: 6px !important;
+    padding: 6px 14px !important;
+    font-weight: 600 !important;
+}
+
+.btn-asabri:hover {
+    background-color: #282d38 !important;
+    transform: translateY(-2px);
+    transition: transform 0.2s;
+}
+
+
+/* .btn-custom {
+    background-color: #2c3240;
+    border: none;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 4px;
+}
+
+.btn-custom:hover {
+    background-color: #1a1f2e;
+    transform: translateY(-2px);
+    transition: transform 0.2s;
+} */
