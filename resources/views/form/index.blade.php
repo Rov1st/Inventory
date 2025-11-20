@@ -1,129 +1,618 @@
-{{-- resources/views/dashboard.blade.php --}}
+{{-- resources/views/form/create.blade.php --}}
 @extends('layout.app')
 
-@section('title', 'Dashboard')
+@section('title', 'Form Peminjaman')
 
 @section('content')
     <style>
-        .card {
+        .form-container {
             background: white;
-            padding: 30px;
-            border-radius: 10px;
+            padding: 40px;
+            border-radius: 12px;
             max-width: 900px;
-            margin: auto;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin: 20px auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
 
-        h2 {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
+        .form-title {
             font-weight: bold;
-            margin-top: 20px;
+            font-size: 28px;
+            margin-bottom: 40px;
+            color: #1f2937;
+            border-bottom: 3px solid #22262f;
+            padding-bottom: 15px;
         }
 
-        input, select, textarea {
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #374151;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
             width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
             font-size: 14px;
             box-sizing: border-box;
+            transition: all 0.3s ease;
+            background-color: #f9fafb;
         }
 
-        .row {
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #22262f;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(34, 38, 47, 0.1);
+        }
+
+        .form-input:hover,
+        .form-select:hover,
+        .form-textarea:hover {
+            border-color: #9ca3af;
+        }
+
+        .form-row {
             display: flex;
             gap: 20px;
+            margin-bottom: 10px;
         }
 
-        .row .col {
+        .form-col {
             flex: 1;
         }
 
-        button {
-            padding: 10px 20px;
-            background: #333;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-top: 15px;
+        .form-section {
+            margin-bottom: 30px;
         }
 
-        button:hover {
-            opacity: 0.9;
+        .btn {
+            padding: 12px 24px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #22262f 0%, #2c3240 100%);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1a1f2e 0%, #22262f 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
         }
 
         .btn-add {
-            margin-top: 20px;
-            background-color: #22262f;
+            width: 100%;
+            justify-content: center;
+            margin-top: 10px;
         }
 
         .btn-submit {
             width: 100%;
-            margin-top: 40px;
+            justify-content: center;
             padding: 15px;
             font-size: 16px;
-            background-color: #22262f;
         }
 
-        .btn-asabri{
-            height: 48px;
+        .barang-item {
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background-color: #fafbfc;
+            position: relative;
+            transition: all 0.3s ease;
         }
+
+        .barang-item:hover {
+            border-color: #d1d5db;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .barang-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .barang-number {
+            background: #22262f;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: flex-start;
+            margin-top: 15px;
+            gap: 12px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            margin-top: 2px;
+            cursor: pointer;
+            accent-color: #22262f;
+        }
+
+        .checkbox-wrapper label {
+            margin: 0;
+            font-weight: 500;
+            cursor: pointer;
+            line-height: 1.5;
+            color: #374151;
+            font-size: 14px;
+            text-transform: none;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-left: 4px solid #f59e0b;
+            color: #92400e;
+            padding: 15px 18px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+            display: none;
+            line-height: 1.6;
+            box-shadow: 0 2px 4px rgba(245, 158, 11, 0.1);
+        }
+
+        .alert-info.show {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .alert-info::before {
+            content: "⚠️";
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        #success-modal button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        #success-modal button:active {
+            transform: translateY(0);
+        }
+
     </style>
-</head>
 
-<body>
+    <div class="form-container">
+        <h2 class="form-title">Form Peminjaman Barang</h2>
 
-<div class="card">
-<h2 style="font-weight: bold; font-size: 25px; margin-bottom: 50px;">FORM PEMINJAMAN</h2>
-
-    <!-- NAMA -->
-    <label>NAMA (dropdown / isi sendiri ?)</label>
-
-        <div class="col">
-            <select>
-                <option>Budi</option>
-                <option>Lany</option>
-                <option>Setia</option>
-                <option>Asep</option>
+        <!-- NAMA KARYAWAN -->
+        <div class="form-section">
+            <label class="form-label">Nama Karyawan</label>
+            <select id="select-karyawan" class="form-select" required>
+                <option value="">Pilih Nama</option>
+                @foreach ($karyawan as $row)
+                    <option value="{{ $row->id_krywn }}">{{ $row->nama_karyawan }}</option>
+                @endforeach
             </select>
         </div>
 
-    <!-- BARANG & Quantity -->
-    <label>BARANG (dropdown)</label>
+        <!-- BARANG CONTAINER -->
+        <div id="barang-container">
+            <div class="barang-item" data-index="0">
+                <div class="barang-header">
+                    <div class="barang-number">1</div>
+                </div>
 
-    <div class="row">
-        <div class="col">
-            <select>
-                <option>Meja</option>
-                <option>Kursi</option>
-                <option>Tisu</option>
-            </select>
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">Nama Barang</label>
+                        <select class="form-select barang-select" required>
+                            <option value="">Pilih Barang</option>
+                            @foreach ($barang as $row)
+                                <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="form-col" style="max-width: 200px;">
+                        <label class="form-label">Jumlah</label>
+                        <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                            onchange="validateQuantity(this)">
+                    </div>
+                </div>
+
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" class="kategori-checkbox" id="checkbox-0" onchange="toggleInfoMessage(0)">
+                    <label for="checkbox-0">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                </div>
+
+                <div class="alert-info" id="info-0">
+                    Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                </div>
+            </div>
         </div>
 
-        <div class="col" style="margin-top: -30px">
-            <label style="margin-top: 0;">Quantity</label>
-             <input type="number">
+        <button type="button" class="btn btn-primary btn-add" onclick="addBarangItem()">
+            <span>+</span>
+            Tambah Barang Pinjam
+        </button>
+
+        <!-- TANGGAL PEMINJAMAN -->
+        <div class="form-section" style="margin-top: 30px;">
+            <label class="form-label">Tanggal Peminjaman</label>
+            <input type="date" id="tanggal-pinjam" class="form-input" required>
+        </div>
+
+        <!-- CATATAN -->
+        <div class="form-section">
+            <label class="form-label">Catatan (Opsional)</label>
+            <textarea id="keterangan" rows="4" class="form-textarea"
+                placeholder="Tambahkan catatan jika diperlukan..."></textarea>
+        </div>
+
+        <!-- SUBMIT BUTTON -->
+        <button type="button" class="btn btn-primary btn-submit" id="btn-submit">
+            Konfirmasi Peminjaman
+        </button>
+    </div>
+
+    <!-- Modal Popup Konfirmasi -->
+    <div id="success-modal"
+        style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div
+            style="background: white; padding: 40px; border-radius: 16px; max-width: 500px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); animation: slideDown 0.3s ease;">
+            <!-- Icon Success -->
+            <div
+                style="width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                    stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+
+            <!-- Title -->
+            <h3 style="font-size: 24px; font-weight: bold; color: #1f2937; margin-bottom: 12px;">
+                Peminjaman Berhasil!
+            </h3>
+
+            <!-- Message -->
+            <p style="font-size: 16px; color: #6b7280; margin-bottom: 30px; line-height: 1.6;">
+                Data peminjaman telah berhasil disimpan.<br>
+                Apakah Anda ingin melakukan peminjaman lagi?
+            </p>
+
+            <!-- Buttons -->
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button onclick="pinjamLagi()"
+                    style="flex: 1; padding: 14px 28px; background: linear-gradient(135deg, #22262f 0%, #2c3240 100%); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+                    Ya
+                </button>
+                <button onclick="keHalamanStatus()"
+                    style="flex: 1; padding: 14px 28px; background: white; color: #374151; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+                    Tidak
+                </button>
+            </div>
         </div>
     </div>
 
-    <button class="btn-asabri">+ Tambah Barang Pinjam</button>
+    <script>
+        let barangCounter = 1;
+        const barangOptions = `
+            <option value="">Pilih Barang</option>
+            @foreach ($barang as $row)
+                <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+            @endforeach
+        `;
 
-    <!-- TANGGAL -->
-    <label>TANGGAL PEMINJAMAN (date)</label>
-    <input type="date">
+        function addBarangItem() {
+            const container = document.getElementById('barang-container');
+            const newItem = document.createElement('div');
+            newItem.className = 'barang-item';
+            newItem.setAttribute('data-index', barangCounter);
 
-    <!-- NOTE -->
-    <label>NOTE (optional)</label>
-    <textarea rows="3" placeholder="Value"></textarea>
+            const itemNumber = barangCounter + 1;
 
-    <!-- SUBMIT -->
-    <button class="btn-asabri">Konfirmasi Pinjam</button>
-</div>
+            newItem.innerHTML = `
+                <div class="barang-header">
+                    <div class="barang-number">${itemNumber}</div>
+                    <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                        Hapus
+                    </button>
+                </div>
 
-</body>
+                <div class="form-row">
+                    <div class="form-col">
+                        <label class="form-label">Nama Barang</label>
+                        <select class="form-select barang-select" required>
+                            ${barangOptions}
+                        </select>
+                    </div>
+
+                    <div class="form-col" style="max-width: 200px;">
+                        <label class="form-label">Jumlah</label>
+                        <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                               onchange="validateQuantity(this)">
+                    </div>
+                </div>
+
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                    <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                </div>
+
+                <div class="alert-info" id="info-${barangCounter}">
+                    Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                </div>
+            `;
+
+            container.appendChild(newItem);
+            barangCounter++;
+            updateItemNumbers();
+        }
+
+        function removeBarangItem(button) {
+            const item = button.closest('.barang-item');
+            item.remove();
+            updateItemNumbers();
+        }
+
+        function updateItemNumbers() {
+            const items = document.querySelectorAll('.barang-item');
+            items.forEach((item, index) => {
+                const numberBadge = item.querySelector('.barang-number');
+                if (numberBadge) {
+                    numberBadge.textContent = index + 1;
+                }
+            });
+        }
+
+        function toggleInfoMessage(index) {
+            const checkbox = document.getElementById(`checkbox-${index}`);
+            const infoMessage = document.getElementById(`info-${index}`);
+
+            if (checkbox.checked) {
+                infoMessage.classList.add('show');
+            } else {
+                infoMessage.classList.remove('show');
+            }
+        }
+
+        function validateQuantity(input) {
+            if (input.value < 1) {
+                input.value = 1;
+                alert('Jumlah tidak boleh kurang dari 1');
+            }
+        }
+
+        // Function untuk submit form peminjaman
+        async function submitPeminjaman(event) {
+            event.preventDefault();
+
+            // Ambil data dari form
+            const idPeminjam = document.getElementById('select-karyawan').value;
+            const tglPinjam = document.getElementById('tanggal-pinjam').value;
+            const keterangan = document.getElementById('keterangan').value;
+
+            // Validasi input utama
+            if (!idPeminjam) {
+                alert('Silakan pilih nama peminjam');
+                return;
+            }
+
+            if (!tglPinjam) {
+                alert('Silakan pilih tanggal peminjaman');
+                return;
+            }
+
+            // Ambil semua data barang
+            const barangItems = document.querySelectorAll('.barang-item');
+            const barangData = [];
+
+            for (let item of barangItems) {
+                const selectBarang = item.querySelector('.barang-select');
+                const inputQty = item.querySelector('.qty-input');
+                const checkbox = item.querySelector('.kategori-checkbox');
+
+                const idBarang = selectBarang.value;
+                const qty = parseInt(inputQty.value);
+                const kategori = checkbox.checked ? 'Minta' : 'Pinjam';
+
+                // Validasi barang dan qty
+                if (!idBarang) {
+                    alert('Silakan pilih semua barang');
+                    return;
+                }
+
+                if (qty < 1) {
+                    alert('Jumlah barang harus minimal 1');
+                    return;
+                }
+
+                barangData.push({
+                    id_barang: parseInt(idBarang),
+                    qty: qty,
+                    kategori: kategori
+                });
+            }
+
+            // Validasi minimal ada 1 barang
+            if (barangData.length === 0) {
+                alert('Silakan tambahkan minimal 1 barang');
+                return;
+            }
+
+            // Siapkan data untuk dikirim
+            const requestData = {
+                id_peminjam: parseInt(idPeminjam),
+                tgl_pinjam: tglPinjam,
+                keterangan: keterangan || null,
+                barang: barangData
+            };
+
+            console.log('Data yang akan dikirim:', requestData);
+
+            // Kirim data ke API
+            try {
+                const response = await fetch('/form', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    // Berhasil - Tampilkan modal popup
+                    showSuccessModal();
+                } else {
+                    // Gagal - tampilkan pesan error
+                    if (result.message) {
+                        alert(result.message);
+                    } else if (result.errors) {
+                        // Tampilkan error validasi
+                        let errorMessages = '';
+                        for (let field in result.errors) {
+                            errorMessages += result.errors[field].join('\n') + '\n';
+                        }
+                        alert(errorMessages);
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Terjadi kesalahan saat menyimpan data');
+            }
+        }
+
+        // Function untuk menampilkan modal
+        function showSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            modal.style.display = 'flex';
+        }
+
+        // Function untuk hide modal
+        function hideSuccessModal() {
+            const modal = document.getElementById('success-modal');
+            modal.style.display = 'none';
+        }
+
+        // Function jika user pilih pinjam lagi
+        function pinjamLagi() {
+            hideSuccessModal();
+            resetForm();
+        }
+
+        // Function jika user pilih ke halaman status
+        function keHalamanStatus() {
+            window.location.href = '/status';
+        }
+
+        // Function untuk reset form
+        function resetForm() {
+            // Reset select karyawan
+            document.getElementById('select-karyawan').value = '';
+
+            // Reset tanggal
+            document.getElementById('tanggal-pinjam').value = '';
+
+            // Reset keterangan
+            document.getElementById('keterangan').value = '';
+
+            // Reset ke 1 barang item saja
+            const container = document.getElementById('barang-container');
+            const allItems = container.querySelectorAll('.barang-item');
+
+            // Hapus semua kecuali yang pertama
+            allItems.forEach((item, index) => {
+                if (index > 0) {
+                    item.remove();
+                }
+            });
+
+            // Reset item pertama
+            const firstItem = container.querySelector('.barang-item');
+            firstItem.querySelector('.barang-select').value = '';
+            firstItem.querySelector('.qty-input').value = 1;
+            firstItem.querySelector('.kategori-checkbox').checked = false;
+            toggleInfoMessage(0);
+
+            // Reset counter
+            barangCounter = 1;
+
+            // Scroll ke atas
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Attach event listener ke button submit
+        document.addEventListener('DOMContentLoaded', function () {
+            const submitButton = document.getElementById('btn-submit');
+            if (submitButton) {
+                submitButton.addEventListener('click', submitPeminjaman);
+            }
+        });
+    </script>
+
 @endsection

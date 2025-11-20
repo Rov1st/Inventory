@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\PinjamController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Response;
 
 Route::get('/login', function () {
     return view('auth');
@@ -22,9 +24,8 @@ Route::get('/status', function () {
     return view('status_pinjam.index');
 })->name('status_pinjam.index');
 
-Route::get('/form', function () {
-    return view('form.index');
-})->name('form.index');
+Route::get('/form', [PinjamController::class, 'create'])->name('form.index');
+Route::post('/form', [PinjamController::class, 'store'])->name('form.store');
 
 Route::get('/download', function () {
     $file = public_path()."/logo.png";
