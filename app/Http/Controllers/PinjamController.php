@@ -65,22 +65,20 @@ class PinjamController extends Controller
         // Cek stok barang
         $stokTidakCukup = [];
         foreach ($request->barang as $item) {
-            if ($item['kategori'] === 'Pinjam') {
-                $barang = Barang::find($item['id_barang']);
-                if ($barang && $barang->stok < $item['qty']) {
-                    $stokTidakCukup[] = [
-                        'nama_barang' => $barang->nama_barang,
-                        'stok_tersedia' => $barang->stok,
-                        'qty_diminta' => $item['qty']
-                    ];
-                }
+            $barang = Barang::find($item['id_barang']);
+            if ($barang && $barang->stok < $item['qty']) {
+                $stokTidakCukup[] = [
+                    'nama_barang' => $barang->nama_barang,
+                    'stok_tersedia' => $barang->stok,
+                    'qty_diminta' => $item['qty']
+                ];
             }
         }
 
         if (!empty($stokTidakCukup)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Stok '.$barang->nama_barang.' tidak mencukupi',
+                'message' => 'Stok ' . $barang->nama_barang . ' tidak mencukupi',
                 'data' => $stokTidakCukup
             ], 422);
         }

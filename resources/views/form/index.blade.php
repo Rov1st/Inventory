@@ -239,7 +239,6 @@
         #success-modal button:active {
             transform: translateY(0);
         }
-
     </style>
 
     <div class="form-container">
@@ -358,11 +357,11 @@
     <script>
         let barangCounter = 1;
         const barangOptions = `
-            <option value="">Pilih Barang</option>
-            @foreach ($barang as $row)
-                <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
-            @endforeach
-        `;
+                        <option value="">Pilih Barang</option>
+                        @foreach ($barang as $row)
+                            <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                        @endforeach
+                    `;
 
         function addBarangItem() {
             const container = document.getElementById('barang-container');
@@ -373,37 +372,37 @@
             const itemNumber = barangCounter + 1;
 
             newItem.innerHTML = `
-                <div class="barang-header">
-                    <div class="barang-number">${itemNumber}</div>
-                    <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
-                        Hapus
-                    </button>
-                </div>
+                            <div class="barang-header">
+                                <div class="barang-number">${itemNumber}</div>
+                                <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                                    Hapus
+                                </button>
+                            </div>
 
-                <div class="form-row">
-                    <div class="form-col">
-                        <label class="form-label">Nama Barang</label>
-                        <select class="form-select barang-select" required>
-                            ${barangOptions}
-                        </select>
-                    </div>
+                            <div class="form-row">
+                                <div class="form-col">
+                                    <label class="form-label">Nama Barang</label>
+                                    <select class="form-select barang-select" required>
+                                        ${barangOptions}
+                                    </select>
+                                </div>
 
-                    <div class="form-col" style="max-width: 200px;">
-                        <label class="form-label">Jumlah</label>
-                        <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
-                               onchange="validateQuantity(this)">
-                    </div>
-                </div>
+                                <div class="form-col" style="max-width: 200px;">
+                                    <label class="form-label">Jumlah</label>
+                                    <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                                           onchange="validateQuantity(this)">
+                                </div>
+                            </div>
 
-                <div class="checkbox-wrapper">
-                    <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
-                    <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
-                </div>
+                            <div class="checkbox-wrapper">
+                                <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                                <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                            </div>
 
-                <div class="alert-info" id="info-${barangCounter}">
-                    Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
-                </div>
-            `;
+                            <div class="alert-info" id="info-${barangCounter}">
+                                Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                            </div>
+                        `;
 
             container.appendChild(newItem);
             barangCounter++;
@@ -444,6 +443,38 @@
             }
         }
 
+        // Ambil data barang dari database (via Laravel Blade)
+        const dataBarang = @json($barang);
+
+        // Event listener untuk semua perubahan pada dropdown barang
+        document.addEventListener("change", function (e) {
+            // Jika yang berubah adalah select barang
+            if (e.target.classList.contains("barang-select")) {
+
+                const selectedId = parseInt(e.target.value);
+
+                // Cari data barang berdasarkan ID
+                const barang = dataBarang.find(b => b.id === selectedId);
+
+                // Temukan elemen checkbox-wrapper dalam barang-item yang sama
+                const barangItem = e.target.closest(".barang-item");
+                const wrapper = barangItem.querySelector(".checkbox-wrapper");
+
+                if (!barang) return;
+
+                // Jika kategori "Minta" → hide checkbox
+                if (barang.kategori === "Minta") {
+                    wrapper.style.display = "none";
+                }
+                // Jika kategori "Pinjam" → show checkbox
+                else {
+                    wrapper.style.display = "flex";
+                }
+            }
+        });
+
+
+
         // Function untuk submit form peminjaman
         async function submitPeminjaman(event) {
             event.preventDefault();
@@ -475,7 +506,16 @@
 
                 const idBarang = selectBarang.value;
                 const qty = parseInt(inputQty.value);
-                const kategori = checkbox.checked ? 'Minta' : 'Pinjam';
+                const barangDB = dataBarang.find(b => b.id === parseInt(idBarang));
+
+                let kategori;
+
+                if (barangDB.kategori === "Minta") {
+                    kategori = "Minta";
+                } else {
+                    kategori = checkbox.checked ? "Minta" : "Pinjam";
+                }
+
 
                 // Validasi barang dan qty
                 if (!idBarang) {
