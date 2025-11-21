@@ -15,7 +15,25 @@ class PinjamController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index() {}
+    public function index()
+    {
+        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])->get();
+
+        return view('status_pinjam.index', compact('items'));
+    }
+
+    public function kembalikan($id)
+    {
+        $pinjam = Pinjam::findOrFail($id);
+
+        $pinjam->update([
+            'status' => 'Dikembalikan',
+            'tgl_kembali' => now(),
+        ]);
+
+        return back()->with('success', 'Barang berhasil dikembalikan.');
+    }
+
 
     /**
      * Show the form for creating a new resource.

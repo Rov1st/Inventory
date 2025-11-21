@@ -19,10 +19,10 @@ Route::get('/barangedit', function () {
     return view('barang.edit');
 })->name('barang.edit');
 
-
-Route::get('/status', function () {
-    return view('status_pinjam.index');
-})->name('status_pinjam.index');
+Route::get('/status', [PinjamController::class, 'index'])
+    ->name('status_pinjam.index');
+Route::post('/pinjam/{id}/kembalikan', [PinjamController::class, 'kembalikan'])
+     ->name('pinjam.kembalikan');
 
 Route::get('/form', [PinjamController::class, 'create'])->name('form.index');
 Route::post('/form', [PinjamController::class, 'store'])->name('form.store');

@@ -13,4 +13,8 @@ class Pinjam extends Model
     {
         return $this->hasMany(Detail::class, 'id_pinjam', 'id');
     }
+    public function karyawan()
+    {
+        return $this->belongsTo(Karyawan::class, 'id_peminjam', 'id_krywn');
+    }
 }
