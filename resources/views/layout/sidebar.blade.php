@@ -47,6 +47,10 @@ nav a.active-link {
            class="block px-3 py-2 rounded {{ $seg === 'status' ? 'active-link' : '' }}">
             Daftar Transaksi
         </a>
-
+{{-- 
+        <a href="{{ route('barang_hilang.index') }}"
+           class="block px-3 py-2 rounded {{ $seg === 'barang-hilang' ? 'active-link' : '' }}">
+            Request Barang Hilang
+        </a> --}}
     </nav>
 </aside>

@@ -5,6 +5,139 @@
 
 @section('content')
     <style>
+        /* Override Select2 Default Styles */
+        .select2-container--default .select2-selection--single {
+            background-color: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            height: auto;
+            padding: 12px 15px;
+            transition: all 0.3s ease;
+        }
+
+        .select2-container--default .select2-selection--single:hover {
+            border-color: #9ca3af;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single,
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #22262f;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(34, 38, 47, 0.1);
+            outline: none;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #374151;
+            line-height: normal;
+            padding: 0;
+            font-size: 14px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #9ca3af;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 100%;
+            right: 10px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #6b7280 transparent transparent transparent;
+            border-width: 6px 5px 0 5px;
+            margin-left: -5px;
+            margin-top: -3px;
+        }
+
+        .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+            border-color: transparent transparent #6b7280 transparent;
+            border-width: 0 5px 6px 5px;
+        }
+
+        /* Dropdown styling */
+        .select2-dropdown {
+            border: 2px solid #22262f;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            margin-top: 4px;
+        }
+
+        .select2-container--default .select2-results__option {
+            padding: 10px 15px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #22262f;
+            color: white;
+        }
+
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background-color: #f3f4f6;
+            color: #22262f;
+            font-weight: 600;
+        }
+
+        /* Search box styling */
+        .select2-search--dropdown {
+            padding: 10px;
+            background-color: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .select2-search--dropdown .select2-search__field {
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: #22262f;
+            box-shadow: 0 0 0 3px rgba(34, 38, 47, 0.1);
+        }
+
+        /* No results message */
+        .select2-container--default .select2-results__option--disabled {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        /* Remove default Select2 clear button styling if needed */
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            color: #6b7280;
+            font-size: 18px;
+            font-weight: bold;
+            margin-right: 10px;
+            transition: color 0.2s ease;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+            color: #ef4444;
+        }
+
+        /* Fix width issue */
+        .select2-container {
+            width: 100% !important;
+        }
+
+        /* Loading state */
+        .select2-container--default .select2-results__option--loading {
+            color: #6b7280;
+        }
+
+        /* Disabled state */
+        .select2-container--default .select2-selection--single.select2-selection--disabled {
+            background-color: #f3f4f6;
+            border-color: #e5e7eb;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
         .form-container {
             background: white;
             padding: 40px;
@@ -247,7 +380,7 @@
         <!-- NAMA KARYAWAN -->
         <div class="form-section">
             <label class="form-label">Nama Karyawan</label>
-            <select id="select-karyawan" class="form-select" required>
+            <select id="select-karyawan" class="form-select select2" required>
                 <option value="">Pilih Nama</option>
                 @foreach ($karyawan as $row)
                     <option value="{{ $row->id_krywn }}">{{ $row->nama_karyawan }}</option>
@@ -265,7 +398,7 @@
                 <div class="form-row">
                     <div class="form-col">
                         <label class="form-label">Nama Barang</label>
-                        <select class="form-select barang-select" required>
+                        <select class="form-select barang-select select2" required>
                             <option value="">Pilih Barang</option>
                             @foreach ($barang as $row)
                                 <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
@@ -357,11 +490,11 @@
     <script>
         let barangCounter = 1;
         const barangOptions = `
-                        <option value="">Pilih Barang</option>
-                        @foreach ($barang as $row)
-                            <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
-                        @endforeach
-                    `;
+                                            <option value="">Pilih Barang</option>
+                                            @foreach ($barang as $row)
+                                                <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                                            @endforeach
+                                        `;
 
         function addBarangItem() {
             const container = document.getElementById('barang-container');
@@ -372,40 +505,47 @@
             const itemNumber = barangCounter + 1;
 
             newItem.innerHTML = `
-                            <div class="barang-header">
-                                <div class="barang-number">${itemNumber}</div>
-                                <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
-                                    Hapus
-                                </button>
-                            </div>
+                                                <div class="barang-header">
+                                                    <div class="barang-number">${itemNumber}</div>
+                                                    <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                                                        Hapus
+                                                    </button>
+                                                </div>
 
-                            <div class="form-row">
-                                <div class="form-col">
-                                    <label class="form-label">Nama Barang</label>
-                                    <select class="form-select barang-select" required>
-                                        ${barangOptions}
-                                    </select>
-                                </div>
+                                                <div class="form-row">
+                                                    <div class="form-col">
+                                                        <label class="form-label">Nama Barang</label>
+                                                        <select class="form-select barang-select select2" required>
+                                                            ${barangOptions}
+                                                        </select>
+                                                    </div>
 
-                                <div class="form-col" style="max-width: 200px;">
-                                    <label class="form-label">Jumlah</label>
-                                    <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
-                                           onchange="validateQuantity(this)">
-                                </div>
-                            </div>
+                                                    <div class="form-col" style="max-width: 200px;">
+                                                        <label class="form-label">Jumlah</label>
+                                                        <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                                                               onchange="validateQuantity(this)">
+                                                    </div>
+                                                </div>
 
-                            <div class="checkbox-wrapper">
-                                <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
-                                <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
-                            </div>
+                                                <div class="checkbox-wrapper">
+                                                    <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                                                    <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                                                </div>
 
-                            <div class="alert-info" id="info-${barangCounter}">
-                                Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
-                            </div>
-                        `;
+                                                <div class="alert-info" id="info-${barangCounter}">
+                                                    Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                                                </div>
+                                            `;
 
             container.appendChild(newItem);
             barangCounter++;
+
+            $('.select2').select2({
+                placeholder: "Pilih",
+                allowClear: false,
+                width: '100%'
+            });
+
             updateItemNumbers();
         }
 
@@ -447,33 +587,29 @@
         const dataBarang = @json($barang);
 
         // Event listener untuk semua perubahan pada dropdown barang
-        document.addEventListener("change", function (e) {
-            // Jika yang berubah adalah select barang
-            if (e.target.classList.contains("barang-select")) {
+        $(document).on('change', '.barang-select', function () {
+            const selectedId = parseInt(this.value);
+            const barangItem = this.closest('.barang-item');
+            const wrapper = barangItem.querySelector('.checkbox-wrapper');
 
-                const selectedId = parseInt(e.target.value);
+            const barang = dataBarang.find(b => b.id === selectedId);
 
-                // Cari data barang berdasarkan ID
-                const barang = dataBarang.find(b => b.id === selectedId);
+            if (!barang) return;
 
-                // Temukan elemen checkbox-wrapper dalam barang-item yang sama
-                const barangItem = e.target.closest(".barang-item");
-                const wrapper = barangItem.querySelector(".checkbox-wrapper");
-
-                if (!barang) return;
-
-                // Jika kategori "Minta" → hide checkbox
-                if (barang.kategori === "Minta") {
-                    wrapper.style.display = "none";
-                }
-                // Jika kategori "Pinjam" → show checkbox
-                else {
-                    wrapper.style.display = "flex";
-                }
+            if (barang.kategori === "Minta") {
+                wrapper.style.display = "none";
+            } else {
+                wrapper.style.display = "flex";
             }
         });
 
-
+        document.addEventListener("DOMContentLoaded", function () {
+            $('.select2').select2({
+                placeholder: "Pilih",
+                allowClear: false,
+                width: '100%'
+            });
+        });
 
         // Function untuk submit form peminjaman
         async function submitPeminjaman(event) {
@@ -653,6 +789,53 @@
                 submitButton.addEventListener('click', submitPeminjaman);
             }
         });
+
+        // Function untuk reset form
+        function resetForm() {
+            // Reset select karyawan dengan Select2
+            $('#select-karyawan').val(null).trigger('change');
+
+            // Reset tanggal
+            document.getElementById('tanggal-pinjam').value = '';
+
+            // Reset keterangan
+            document.getElementById('keterangan').value = '';
+
+            // Reset ke 1 barang item saja
+            const container = document.getElementById('barang-container');
+            const allItems = container.querySelectorAll('.barang-item');
+
+            // Hapus semua kecuali yang pertama
+            allItems.forEach((item, index) => {
+                if (index > 0) {
+                    item.remove();
+                }
+            });
+
+            // Reset item pertama dengan Select2
+            const firstItem = container.querySelector('.barang-item');
+            const firstBarangSelect = $(firstItem).find('.barang-select');
+
+            // Reset Select2 pada barang pertama
+            firstBarangSelect.val(null).trigger('change');
+
+            // Reset input lainnya
+            firstItem.querySelector('.qty-input').value = 1;
+            firstItem.querySelector('.kategori-checkbox').checked = false;
+
+            // Hide info message
+            toggleInfoMessage(0);
+
+            // Hide checkbox wrapper (karena belum pilih barang)
+            const wrapper = firstItem.querySelector('.checkbox-wrapper');
+            wrapper.style.display = 'none';
+
+            // Reset counter
+            barangCounter = 1;
+
+            // Scroll ke atas
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     </script>
 
 @endsection

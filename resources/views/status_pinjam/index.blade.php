@@ -20,6 +20,18 @@
             color: white;
         }
 
+        .btn-alert {
+            background-color: rgb(223, 76, 76);
+            color: white;
+            transition: all 0.3s;
+        }
+
+        .btn-alert:hover {
+            background-color: rgb(218, 42, 42);
+            color: white;
+            transition: all 0.3s;
+        }
+
         .btn-action {
             background-color: #3b82f6;
             color: white;
@@ -36,7 +48,6 @@
             overflow: hidden;
         }
 
-        /* Enhanced period selector */
         .period-selector {
             background: rgba(255, 255, 255, 0.95);
             border-radius: 12px;
@@ -76,6 +87,171 @@
             background-color: #1f2937 !important;
             color: #d1d5db !important;
         }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #374151;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            background-color: #f9fafb;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #22262f;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(34, 38, 47, 0.1);
+        }
+
+        .barang-hilang-item {
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background-color: #fafbfc;
+            position: relative;
+        }
+
+        .barang-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .barang-number {
+            background: #22262f;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .btn-danger-small {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-add-barang {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #22262f 0%, #2c3240 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-submit {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, #22262f 0%, #2c3240 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 14px;
+            background: white;
+            color: #374151;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
     </style>
 
     <div class="container-fluid px-4 py-4">
@@ -88,15 +264,14 @@
                 <div class="period-selector" style="margin-top: 20px">
                     <button class="period-btn active switch-btn" data-target="peminjaman">Peminjaman</button>
                     <button class="period-btn switch-btn" data-target="permintaan">Permintaan</button>
+                    <button class="period-btn switch-btn" data-target="hilang">Hilang</button>
                 </div>
             </div>
             <p class="text-muted" style="margin-top: -15px">Kelola dan pantau status peminjaman barang</p>
         </div>
 
-
         <!-- PEMINJAMAN SECTION -->
         <div id="peminjaman">
-
             {{-- Middle Filter Button --}}
             <div class="period-selector" style="width: fit-content">
                 <button class="period-btn active filter-btn" data-filter="semua">Semua</button>
@@ -115,7 +290,6 @@
                                     <th class="px-4 py-3" style="width: 80px;">No</th>
                                     <th class="px-4 py-3 text-center">Nama</th>
                                     <th class="px-4 py-3 text-center">Barang</th>
-                                    <th class="px-4 py-3 text-center">Jumlah</th>
                                     <th class="px-4 py-3 text-center">Tanggal Pinjam</th>
                                     <th class="px-4 py-3 text-center">Tanggal Kembali</th>
                                     <th class="px-4 py-3 text-center">Status</th>
@@ -124,46 +298,83 @@
                             </thead>
 
                             <tbody>
-                                @foreach ($items as $index => $item)
-                                    @foreach ($item->detailPeminjaman as $detail)
-                                        @if ($detail->kategori === 'Pinjam')
-                                            @php
-                                                $deadline = \Carbon\Carbon::parse($item->tgl_pinjam)->addDays(7);
-                                                $isLate = now()->gt($deadline);
-                                            @endphp
-                                            <tr class="filter-row
-                                                    {{ $item->status === 'Dipinjam'? ($isLate ? 'terlambat' : 'dipinjam'): 'dikembalikan'}}">
-                                                <td>{{ $index + 1 }}</td>
-                                                <td class="text-center">{{ $item->karyawan->nama_karyawan ?? '-' }}</td>
-                                                <td class="text-center">{{ $detail->barang->nama_barang }}</td>
-                                                <td class="text-center">{{ $detail->qty }}</td>
-                                                <td class="text-center">{{ $item->tgl_pinjam }}</td>
-                                                <td class="text-center">{{ $item->tgl_kembali ?? '-' }}</td>
-                                                <td class="text-center">
-                                                    @if ($item->status == 'Dipinjam')
-                                                        @if ($isLate)
-                                                            <span class="badge badge-alert px-3 py-2 rounded-pill">Terlalu lama</span>
-                                                        @else
-                                                            <span class="badge badge-dipinjam px-3 py-2 rounded-pill">Dipinjam</span>
-                                                        @endif
-                                                    @else
-                                                        <span class="badge badge-returned px-3 py-2 rounded-pill">Dikembalikan</span>
-                                                    @endif
-                                                </td>
-                                                <td class="text-center">
-                                                    @if ($item->status == 'Dipinjam')
-                                                        <form action="{{ route('pinjam.kembalikan', $item->id) }}" method="POST">
-                                                            @csrf
-                                                            <button type="submit" class="btn btn-sm btn-action px-3 py-2 rounded-pill">
-                                                                Tandai dikembalikan
-                                                            </button>
-                                                        </form>
-                                                    @else
-                                                        <span class="text-muted">-</span>
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                        @endif
+                                @php
+                                    $rowNumber = 1;
+                                @endphp
+                                @foreach ($items as $item)
+                                    @php
+                                        $barangPinjam = $item->detailPeminjaman->where('kategori', 'Pinjam');
+                                        $totalBarang = $barangPinjam->count();
+
+                                        if ($totalBarang == 0)
+                                            continue;
+
+                                        $deadline = \Carbon\Carbon::parse($item->tgl_pinjam)->addDays(7);
+                                        $isLate = now()->gt($deadline);
+
+                                        // ✅ FIX: Konsisten dengan filter button
+                                        if ($item->status === 'Dikembalikan') {
+                                            $statusClass = 'dikembalikan';
+                                        } elseif ($isLate) {
+                                            $statusClass = 'terlambat';  // Sesuai dengan button data-filter="terlambat"
+                                        } else {
+                                            $statusClass = 'dipinjam';
+                                        }
+                                    @endphp
+
+                                    {{-- Row pertama --}}
+                                    <tr class="filter-row {{ $statusClass }}"> {{-- ✅ TANPA 'group-' --}}
+                                        <td rowspan="{{ $totalBarang }}">{{ $rowNumber++ }}</td>
+                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                            {{ $item->karyawan->nama_karyawan ?? '-' }}
+                                        </td>
+                                        <td class="text-center">
+                                            {{ $barangPinjam->first()->barang->nama_barang }}
+                                            ({{ $barangPinjam->first()->qty }})
+                                        </td>
+                                        <td rowspan="{{ $totalBarang }}" class="text-center">{{ $item->tgl_pinjam }}</td>
+                                        <td rowspan="{{ $totalBarang }}" class="text-center">{{ $item->tgl_kembali ?? '-' }}
+                                        </td>
+                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                            @if ($item->status == 'Dipinjam')
+                                                @if ($isLate)
+                                                    <span class="badge badge-alert px-3 py-2 rounded-pill">Terlalu lama</span>
+                                                @else
+                                                    <span class="badge badge-dipinjam px-3 py-2 rounded-pill">Dipinjam</span>
+                                                @endif
+                                            @else
+                                                <span class="badge badge-returned px-3 py-2 rounded-pill">Dikembalikan</span>
+                                            @endif
+                                        </td>
+                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                            <div class="flex justify-content-center space-x-1">
+                                                @if ($item->status == 'Dipinjam')
+                                                    <form action="{{ route('pinjam.kembalikan', $item->id) }}" method="POST"
+                                                        style="display: inline-block;">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-sm btn-action px-3 py-2 rounded-pill">
+                                                            Tandai dikembalikan
+                                                        </button>
+                                                    </form>
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-alert px-3 py-2 rounded-pill btn-hilang"
+                                                        data-id="{{ $item->id }}" data-nama="{{ $item->karyawan->nama_karyawan }}"
+                                                        data-peminjam="{{ $item->id_peminjam }}" data-id-pinjam="{{ $item->id }}"
+                                                        data-barang='@json($barangPinjam->values()->map(fn($d) => ["id" => $d->id_barang, "nama" => $d->barang->nama_barang, "qty" => $d->qty]))'>
+                                                        Tandai Hilang
+                                                    </button>
+                                                @else
+                                                    <span class="text-muted">-</span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    {{-- Row barang selanjutnya (jika ada lebih dari 1 barang) --}}
+                                    @foreach ($barangPinjam->skip(1) as $detail)
+                                        <tr class="filter-row {{ $statusClass }}"> {{-- ✅ SAMA: pakai class yang sama --}}
+                                            <td class="text-center">{{ $detail->barang->nama_barang }} ({{ $detail->qty }})</td>
+                                        </tr>
                                     @endforeach
                                 @endforeach
                             </tbody>
@@ -173,13 +384,12 @@
             </div>
         </div>
 
-
-        <!-- PERMINTAAN SECTION (HIDDEN FOR NOW) -->
+        <!-- PERMINTAAN SECTION -->
         <div id="permintaan" style="display: none">
             <div class="card shadow-sm" style="border: none; background-color: white;">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table id="myTable" class="table table-hover mb-0">
+                        <table class="table table-hover mb-0" id="myTable">
                             <thead>
                                 <tr>
                                     <th class="px-4 py-3" style="width: 80px;">No</th>
@@ -192,9 +402,9 @@
                             <tbody>
                                 @foreach ($items as $index => $item)
                                     @foreach ($item->detailPeminjaman as $detail)
-                                        @if ($detail->kategori === "Minta")
+                                        @if ($detail->kategori === 'Minta')
                                             <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
-                                                <td>{{ $index + 1 }}</td>
+                                                <td>{{ $loop->parent->iteration }}</td>
                                                 <td>{{ $item->karyawan->nama_karyawan }}</td>
                                                 <td>{{ $detail->barang->nama_barang }}</td>
                                                 <td>{{ $detail->qty }}</td>
@@ -209,87 +419,326 @@
                 </div>
             </div>
         </div>
+
+        <!-- HILANG SECTION -->
+        <div id="hilang" style="display: none">
+            <div class="card shadow-sm" style="border: none; background-color: white;">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="myTable">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-3" style="width: 80px;">No</th>
+                                    <th class="px-4 py-3 text-center">Nama</th>
+                                    <th class="px-4 py-3 text-center">Barang</th>
+                                    <th class="px-4 py-3 text-center">Jumlah</th>
+                                    <th class="px-4 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($hilang as $index => $row)
+                                    <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>{{ $row->karyawan->nama_karyawan }}</td>
+                                        <td>{{ $row->barang->nama_barang }}</td>
+                                        <td>{{ $row->jumlah }}</td>
+                                        <td>
+                                            <form action="{{ route('barang-hilang.selesai') }}" method="POST"
+                                                style="display: inline-block;"
+                                                onsubmit="return confirm('Apakah barang ini sudah ditemukan dan akan dikembalikan ke stok?')">
+                                                @csrf
+                                                <input type="hidden" name="id_pinjam" value="{{ $row->id_pinjam }}">
+                                                <input type="hidden" name="id_barang" value="{{ $row->id_barang }}">
+                                                <input type="hidden" name="jumlah" value="{{ $row->jumlah }}">
+                                                <button type="submit" class="btn btn-sm btn-action px-3 py-2 rounded-pill">
+                                                    Tandai Selesai
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center py-4 text-muted">
+                                            Tidak ada barang hilang
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
+    <!-- Modal Form Barang Hilang -->
+    <div id="modal-hilang" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Form Barang Hilang</h3>
+            </div>
 
-    {{-- ========================= JS FILTER ========================= --}}
+            <form id="form-hilang">
+                <input type="hidden" id="id-pinjam" name="id_pinjam">
+                <input type="hidden" id="id-peminjam" name="id_peminjam">
+
+                <!-- Nama Peminjam (Read Only) -->
+                <div class="form-group">
+                    <label class="form-label">Nama Peminjam</label>
+                    <input type="text" id="nama-peminjam" class="form-input" readonly>
+                </div>
+
+                <!-- Container Barang Hilang -->
+                <div id="barang-hilang-container"></div>
+
+                <!-- Button Tambah Barang (Hidden by default) -->
+                <button type="button" id="btn-tambah-barang" class="btn-add-barang" style="display: none;">
+                    + Tambah Barang Hilang
+                </button>
+
+                <!-- Keterangan -->
+                <div class="form-group">
+                    <label class="form-label">Keterangan</label>
+                    <textarea id="keterangan" class="form-textarea" rows="4"
+                        placeholder="Tambahkan keterangan..."></textarea>
+                </div>
+
+                <!-- Actions -->
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Batal</button>
+                    <button type="submit" class="btn-submit">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
-        /* ---------------- TOP RIGHT SWITCH ---------------- */
+        let barangList = [];
+        let barangHilangCounter = 0;
+
+        // Open Modal
+        document.querySelectorAll('.btn-hilang').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const idPinjam = this.getAttribute('data-id-pinjam'); // Gunakan getAttribute
+                const idPeminjam = this.getAttribute('data-peminjam');
+                const namaPeminjam = this.getAttribute('data-nama');
+                barangList = JSON.parse(this.getAttribute('data-barang'));
+
+                console.log('ID Pinjam:', idPinjam); // Debug
+                console.log('ID Peminjam:', idPeminjam); // Debug
+                console.log('Barang List:', barangList); // Debug
+
+                document.getElementById('id-pinjam').value = idPinjam; // Set id_pinjam
+                document.getElementById('id-peminjam').value = idPeminjam;
+                document.getElementById('nama-peminjam').value = namaPeminjam;
+
+                // Reset container
+                const container = document.getElementById('barang-hilang-container');
+                container.innerHTML = '';
+                barangHilangCounter = 0;
+
+                // Tambah item pertama
+                addBarangHilangItem();
+
+                // Show button tambah jika lebih dari 1 barang
+                const btnTambah = document.getElementById('btn-tambah-barang');
+                if (barangList.length > 1) {
+                    btnTambah.style.display = 'block';
+                } else {
+                    btnTambah.style.display = 'none';
+                }
+
+                document.getElementById('modal-hilang').style.display = 'flex';
+            });
+        });
+
+        // Close Modal
+        function closeModal() {
+            document.getElementById('modal-hilang').style.display = 'none';
+            document.getElementById('form-hilang').reset();
+        }
+
+        // Add Barang Hilang Item
+        function addBarangHilangItem() {
+            const container = document.getElementById('barang-hilang-container');
+            const itemNumber = barangHilangCounter + 1;
+
+            const div = document.createElement('div');
+            div.className = 'barang-hilang-item';
+            div.dataset.index = barangHilangCounter;
+
+            let optionsHtml = '<option value="">Pilih Barang</option>';
+            barangList.forEach(b => {
+                optionsHtml += `<option value="${b.id}" data-max="${b.qty}">${b.nama} (Maks: ${b.qty})</option>`;
+            });
+
+            div.innerHTML = `
+                        <div class="barang-header">
+                            <div class="barang-number">${itemNumber}</div>
+                            ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Nama Barang</label>
+                            <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Jumlah Hilang</label>
+                            <input type="number" class="form-input qty-hilang" min="1" value="1" required>
+                            <small class="text-muted max-qty-text"></small>
+                        </div>
+                    `;
+
+            container.appendChild(div);
+            barangHilangCounter++;
+        }
+
+        // Remove Barang Hilang Item
+        function removeBarangHilang(btn) {
+            btn.closest('.barang-hilang-item').remove();
+            updateBarangNumbers();
+        }
+
+        // Update numbering
+        function updateBarangNumbers() {
+            const items = document.querySelectorAll('.barang-hilang-item');
+            items.forEach((item, index) => {
+                const badge = item.querySelector('.barang-number');
+                if (badge) badge.textContent = index + 1;
+            });
+        }
+
+        // Update Max Qty ketika barang dipilih
+        function updateMaxQty(select) {
+            const selectedOption = select.options[select.selectedIndex];
+            const maxQty = selectedOption.dataset.max || 1;
+            const item = select.closest('.barang-hilang-item');
+            const qtyInput = item.querySelector('.qty-hilang');
+            const maxText = item.querySelector('.max-qty-text');
+
+            qtyInput.max = maxQty;
+            qtyInput.value = Math.min(qtyInput.value, maxQty);
+            maxText.textContent = `Maksimal: ${maxQty}`;
+
+            qtyInput.addEventListener('input', function () {
+                if (parseInt(this.value) > parseInt(maxQty)) {
+                    this.value = maxQty;
+                    alert(`Jumlah tidak boleh melebihi ${maxQty}`);
+                }
+            });
+        }
+
+        // Button Tambah Barang
+        document.getElementById('btn-tambah-barang').addEventListener('click', addBarangHilangItem);
+
+        // Submit Form
+        document.getElementById('form-hilang').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const idPinjam = document.getElementById('id-pinjam').value;
+            const idPeminjam = document.getElementById('id-peminjam').value;
+            const keterangan = document.getElementById('keterangan').value;
+
+            // Validasi id_pinjam
+            if (!idPinjam) {
+                alert('ID Peminjaman tidak ditemukan');
+                return;
+            }
+
+            const items = document.querySelectorAll('.barang-hilang-item');
+            const barangHilang = [];
+
+            for (let item of items) {
+                const idBarang = item.querySelector('.barang-select-hilang').value;
+                const jumlah = item.querySelector('.qty-hilang').value;
+
+                if (!idBarang) {
+                    alert('Silakan pilih semua barang');
+                    return;
+                }
+
+                barangHilang.push({
+                    id_barang: parseInt(idBarang),
+                    jumlah: parseInt(jumlah)
+                });
+            }
+
+            const data = {
+                id_pinjam: parseInt(idPinjam),  // Pastikan ini terkirim
+                id_peminjam: parseInt(idPeminjam),
+                keterangan: keterangan || null,
+                barang: barangHilang
+            };
+
+            console.log('Data yang akan dikirim:', data);
+
+            try {
+                const response = await fetch('/barang-hilang', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                console.log('Response dari server:', result);
+
+                if (result.success) {
+                    alert('Barang hilang berhasil dilaporkan');
+                    closeModal();
+                    location.reload();
+                } else {
+                    // Tampilkan error lebih detail
+                    let errorMsg = result.message || 'Terjadi kesalahan';
+
+                    if (result.errors) {
+                        errorMsg += '\n\nDetail error:\n';
+                        for (let field in result.errors) {
+                            errorMsg += result.errors[field].join('\n') + '\n';
+                        }
+                    }
+
+                    if (result.error) {
+                        errorMsg += '\n' + result.error;
+                    }
+
+                    alert(errorMsg);
+                }
+            } catch (error) {
+                console.error('Error saat submit:', error);
+                alert('Gagal menyimpan data: ' + error.message);
+            }
+        });
+
+        /* ---------------- FILTER LOGIC ---------------- */
         document.querySelectorAll(".switch-btn").forEach(btn => {
             btn.addEventListener("click", function () {
-
-                // toggle active button
                 document.querySelectorAll(".switch-btn").forEach(b => b.classList.remove("active"));
                 this.classList.add("active");
-
-                // hide all sections
-                document.querySelectorAll("#peminjaman, #permintaan")
-                    .forEach(sec => sec.style.display = "none");
-
-                // show selected section
+                document.querySelectorAll("#peminjaman, #permintaan, #hilang").forEach(sec => sec.style.display = "none");
                 let target = this.dataset.target;
                 document.getElementById(target).style.display = "block";
             });
         });
 
-
-        /* ---------------- MIDDLE FILTER INSIDE PEMINJAMAN ---------------- */
         document.querySelectorAll(".filter-btn").forEach(button => {
             button.addEventListener("click", function () {
-
-                // set active state
                 document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
                 this.classList.add("active");
-
                 let filter = this.dataset.filter;
-
                 document.querySelectorAll(".filter-row").forEach(row => {
-
                     if (filter === "semua") {
                         row.style.display = "";
-                    }
-                    else if (row.classList.contains(filter)) {
+                    } else if (row.classList.contains(filter)) {
                         row.style.display = "";
-                    }
-                    else {
+                    } else {
                         row.style.display = "none";
                     }
-
-                });
-
-            });
-        });
-
-        /* ---------------- BUTTON CHANGE STATUS ---------------- */
-        document.addEventListener('DOMContentLoaded', function () {
-            document.querySelectorAll('.btn-kembalikan').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const id = this.getAttribute('data-id');
-                    const row = this.closest('tr');
-
-                    fetch(`/peminjaman/${id}/kembalikan`, {
-                        method: "POST",
-                        headers: {
-                            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                            "Content-Type": "application/json"
-                        }
-                    })
-                        .then(res => res.json())
-                        .then(res => {
-                            if (res.success) {
-
-                                // Ubah badge
-                                row.querySelector('.badge').classList.remove('badge-dipinjam');
-                                row.querySelector('.badge').classList.add('badge-returned');
-                                row.querySelector('.badge').innerHTML = "Dikembalikan";
-
-                                // Ubah tombol → strip
-                                this.outerHTML = `<span class="text-muted">-</span>`;
-                            }
-                        });
                 });
             });
         });
     </script>
-
 @endsection
