@@ -23,7 +23,7 @@ Route::get('/status', [PinjamController::class, 'index'])
     ->name('status_pinjam.index');
 Route::post('/pinjam/{id}/kembalikan', [PinjamController::class, 'kembalikan'])
      ->name('pinjam.kembalikan');
-Route::post('/barang-hilang', [PinjamController::class, 'hilang']);
+Route::post('/barang-hilang', [PinjamController::class, 'hilang'])->name('barang-hilang');
 Route::post('/barang-hilang/selesai', [PinjamController::class, 'selesaiBarangHilang'])
      ->name('barang-hilang.selesai');
 

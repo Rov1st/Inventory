@@ -252,6 +252,68 @@
             font-weight: 600;
             cursor: pointer;
         }
+
+        /* Pagination Styles */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .pagination-info {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            color: #374151;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-btn.active {
+            background: #282d38;
+            color: white;
+            border-color: #282d38;
+        }
+
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .page-size-selector select {
+            padding: 6px 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
     </style>
 
     <div class="container-fluid px-4 py-4">
@@ -297,7 +359,7 @@
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody id="peminjaman-tbody">
                                 @php
                                     $rowNumber = 1;
                                 @endphp
@@ -312,30 +374,32 @@
                                         $deadline = \Carbon\Carbon::parse($item->tgl_pinjam)->addDays(7);
                                         $isLate = now()->gt($deadline);
 
-                                        // ✅ FIX: Konsisten dengan filter button
                                         if ($item->status === 'Dikembalikan') {
                                             $statusClass = 'dikembalikan';
                                         } elseif ($isLate) {
-                                            $statusClass = 'terlambat';  // Sesuai dengan button data-filter="terlambat"
+                                            $statusClass = 'terlambat';
                                         } else {
                                             $statusClass = 'dipinjam';
                                         }
+
+                                        $barangList = $barangPinjam->map(function ($detail) {
+                                            return $detail->barang->nama_barang . ' (' . $detail->qty . ')';
+                                        })->join('<br>');
                                     @endphp
 
-                                    {{-- Row pertama --}}
-                                    <tr class="filter-row {{ $statusClass }}"> {{-- ✅ TANPA 'group-' --}}
-                                        <td rowspan="{{ $totalBarang }}">{{ $rowNumber++ }}</td>
-                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                    <tr class="filter-row {{ $statusClass }}">
+                                        <td>{{ $rowNumber++ }}</td>
+                                        <td class="text-center">
                                             {{ $item->karyawan->nama_karyawan ?? '-' }}
                                         </td>
                                         <td class="text-center">
-                                            {{ $barangPinjam->first()->barang->nama_barang }}
-                                            ({{ $barangPinjam->first()->qty }})
+                                            @foreach($barangPinjam as $detail)
+                                                {{ $detail->barang->nama_barang }} ({{ $detail->qty }})<br>
+                                            @endforeach
                                         </td>
-                                        <td rowspan="{{ $totalBarang }}" class="text-center">{{ $item->tgl_pinjam }}</td>
-                                        <td rowspan="{{ $totalBarang }}" class="text-center">{{ $item->tgl_kembali ?? '-' }}
-                                        </td>
-                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                        <td class="text-center">{{ $item->tgl_pinjam }}</td>
+                                        <td class="text-center">{{ $item->tgl_kembali ?? '-' }}</td>
+                                        <td class="text-center">
                                             @if ($item->status == 'Dipinjam')
                                                 @if ($isLate)
                                                     <span class="badge badge-alert px-3 py-2 rounded-pill">Terlalu lama</span>
@@ -346,7 +410,7 @@
                                                 <span class="badge badge-returned px-3 py-2 rounded-pill">Dikembalikan</span>
                                             @endif
                                         </td>
-                                        <td rowspan="{{ $totalBarang }}" class="text-center">
+                                        <td class="text-center">
                                             <div class="flex justify-content-center space-x-1">
                                                 @if ($item->status == 'Dipinjam')
                                                     <form action="{{ route('pinjam.kembalikan', $item->id) }}" method="POST"
@@ -369,16 +433,25 @@
                                             </div>
                                         </td>
                                     </tr>
-
-                                    {{-- Row barang selanjutnya (jika ada lebih dari 1 barang) --}}
-                                    @foreach ($barangPinjam->skip(1) as $detail)
-                                        <tr class="filter-row {{ $statusClass }}"> {{-- ✅ SAMA: pakai class yang sama --}}
-                                            <td class="text-center">{{ $detail->barang->nama_barang }} ({{ $detail->qty }})</td>
-                                        </tr>
-                                    @endforeach
                                 @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Pagination for Peminjaman -->
+                    <div class="pagination-container">
+                        <div class="page-size-selector">
+                            <label>Tampilkan:</label>
+                            <select id="peminjaman-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                            <span>data per halaman</span>
+                        </div>
+                        <div class="pagination-info" id="peminjaman-info"></div>
+                        <div class="pagination-controls" id="peminjaman-pagination"></div>
                     </div>
                 </div>
             </div>
@@ -389,7 +462,7 @@
             <div class="card shadow-sm" style="border: none; background-color: white;">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0" id="myTable">
+                        <table id="myTable" class="table table-hover mb-0">
                             <thead>
                                 <tr>
                                     <th class="px-4 py-3" style="width: 80px;">No</th>
@@ -399,12 +472,16 @@
                                     <th class="px-4 py-3 text-center">Tanggal Pengambilan</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="permintaan-tbody">
+                                @php
+                                    $noPermintaan = 1;
+                                @endphp
                                 @foreach ($items as $index => $item)
                                     @foreach ($item->detailPeminjaman as $detail)
                                         @if ($detail->kategori === 'Minta')
+                                            @php $hasPermintaan = true; @endphp
                                             <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
-                                                <td>{{ $loop->parent->iteration }}</td>
+                                                <td>{{ $noPermintaan++ }}</td>
                                                 <td>{{ $item->karyawan->nama_karyawan }}</td>
                                                 <td>{{ $detail->barang->nama_barang }}</td>
                                                 <td>{{ $detail->qty }}</td>
@@ -416,6 +493,22 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Pagination for Permintaan -->
+                    <div class="pagination-container">
+                        <div class="page-size-selector">
+                            <label>Tampilkan:</label>
+                            <select id="permintaan-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                            <span>data per halaman</span>
+                        </div>
+                        <div class="pagination-info" id="permintaan-info"></div>
+                        <div class="pagination-controls" id="permintaan-pagination"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -425,7 +518,7 @@
             <div class="card shadow-sm" style="border: none; background-color: white;">
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0" id="myTable">
+                        <table id="myTable" class="table table-hover mb-0">
                             <thead>
                                 <tr>
                                     <th class="px-4 py-3" style="width: 80px;">No</th>
@@ -435,8 +528,8 @@
                                     <th class="px-4 py-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @forelse ($hilang as $index => $row)
+                            <tbody id="hilang-tbody">
+                                @foreach ($hilang as $index => $row)
                                     <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $row->karyawan->nama_karyawan }}</td>
@@ -456,15 +549,25 @@
                                             </form>
                                         </td>
                                     </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="text-center py-4 text-muted">
-                                            Tidak ada barang hilang
-                                        </td>
-                                    </tr>
-                                @endforelse
+                                @endforeach
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Pagination for Hilang -->
+                    <div class="pagination-container">
+                        <div class="page-size-selector">
+                            <label>Tampilkan:</label>
+                            <select id="hilang-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                            <span>data per halaman</span>
+                        </div>
+                        <div class="pagination-info" id="hilang-info"></div>
+                        <div class="pagination-controls" id="hilang-pagination"></div>
                     </div>
                 </div>
             </div>
@@ -513,34 +616,164 @@
     </div>
 
     <script>
+        class Pagination {
+            constructor(tbodyId, infoId, controlsId, pageSizeId) {
+                this.tbody = document.getElementById(tbodyId);
+                this.infoEl = document.getElementById(infoId);
+                this.controlsEl = document.getElementById(controlsId);
+                this.pageSizeSelect = document.getElementById(pageSizeId);
+
+                this.currentPage = 1;
+                this.pageSize = parseInt(this.pageSizeSelect.value);
+                this.allRows = Array.from(this.tbody.querySelectorAll("tr"));
+                this.filteredRows = [...this.allRows];
+
+                this.pageSizeSelect.addEventListener("change", () => {
+                    this.pageSize = parseInt(this.pageSizeSelect.value);
+                    this.currentPage = 1;
+                    this.render();
+                });
+
+                this.render();
+            }
+
+            setFilteredRows(rows) {
+                this.filteredRows = rows;
+                this.currentPage = 1;
+                this.render();
+            }
+
+            totalPages() {
+                return Math.ceil(this.filteredRows.length / this.pageSize);
+            }
+
+            render() {
+                const start = (this.currentPage - 1) * this.pageSize;
+                const end = start + this.pageSize;
+                const visibleRows = this.filteredRows.slice(start, end);
+
+                this.allRows.forEach(row => row.style.display = "none");
+                visibleRows.forEach(row => row.style.display = "");
+
+                visibleRows.forEach((row, i) => {
+                    const numberCell = row.querySelector("td:first-child");
+                    if (numberCell) numberCell.textContent = start + i + 1;
+                });
+
+                if (this.filteredRows.length === 0) {
+                    this.infoEl.textContent = "Tidak ada data";
+                } else {
+                    this.infoEl.textContent =
+                        `Menampilkan ${start + 1}-${Math.min(end, this.filteredRows.length)} dari ${this.filteredRows.length} data`;
+                }
+
+                this.renderControls();
+            }
+
+            renderControls() {
+                const total = this.totalPages();
+                this.controlsEl.innerHTML = "";
+
+                const prev = this.makeBtn("‹ Prev", this.currentPage === 1, () => this.go(this.currentPage - 1));
+                this.controlsEl.appendChild(prev);
+
+                for (let i = 1; i <= total; i++) {
+                    const btn = this.makeBtn(i, false, () => this.go(i), i === this.currentPage);
+                    this.controlsEl.appendChild(btn);
+                }
+
+                const next = this.makeBtn("Next ›", this.currentPage === total || total === 0, () => this.go(this.currentPage + 1));
+                this.controlsEl.appendChild(next);
+            }
+
+            makeBtn(text, disabled, action, active = false) {
+                const btn = document.createElement("button");
+                btn.textContent = text;
+                btn.className = "pagination-btn" + (active ? " active" : "");
+                btn.disabled = disabled;
+                btn.onclick = action;
+                return btn;
+            }
+
+            go(page) {
+                this.currentPage = page;
+                this.render();
+            }
+        }
+
+        /* ================= INIT ON LOAD ================= */
+        let paginators = {};
+
+        document.addEventListener("DOMContentLoaded", () => {
+            paginators = {
+                peminjaman: new Pagination("peminjaman-tbody", "peminjaman-info", "peminjaman-pagination", "peminjaman-page-size"),
+                permintaan: new Pagination("permintaan-tbody", "permintaan-info", "permintaan-pagination", "permintaan-page-size"),
+                hilang: new Pagination("hilang-tbody", "hilang-info", "hilang-pagination", "hilang-page-size"),
+            };
+        });
+
+        /* ================= TAB SWITCHING ================= */
+        document.querySelectorAll(".switch-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".switch-btn").forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+
+                const target = this.dataset.target;
+
+                document.getElementById("peminjaman").style.display = target === "peminjaman" ? "block" : "none";
+                document.getElementById("permintaan").style.display = target === "permintaan" ? "block" : "none";
+                document.getElementById("hilang").style.display = target === "hilang" ? "block" : "none";
+
+                if (paginators[target]) paginators[target].render();
+            });
+        });
+
+        /* ================= FILTER LOGIC (PEMINJAMAN) ================= */
+        document.querySelectorAll(".filter-btn").forEach(button => {
+            button.addEventListener("click", function () {
+                document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+
+                let filter = this.dataset.filter;
+                const tbody = document.getElementById("peminjaman-tbody");
+                const allRows = Array.from(tbody.querySelectorAll(".filter-row"));
+
+                let filteredRows;
+                if (filter === "semua") {
+                    filteredRows = allRows;
+                } else {
+                    filteredRows = allRows.filter(row => row.classList.contains(filter));
+                }
+
+                // Update pagination dengan filtered rows
+                if (paginators.peminjaman) {
+                    paginators.peminjaman.setFilteredRows(filteredRows);
+                }
+            });
+        });
+
+        /* ================= MODAL BARANG HILANG ================= */
         let barangList = [];
         let barangHilangCounter = 0;
 
         // Open Modal
         document.querySelectorAll('.btn-hilang').forEach(btn => {
             btn.addEventListener('click', function () {
-                const idPinjam = this.getAttribute('data-id-pinjam'); // Gunakan getAttribute
+                const idPinjam = this.getAttribute('data-id-pinjam');
                 const idPeminjam = this.getAttribute('data-peminjam');
                 const namaPeminjam = this.getAttribute('data-nama');
                 barangList = JSON.parse(this.getAttribute('data-barang'));
 
-                console.log('ID Pinjam:', idPinjam); // Debug
-                console.log('ID Peminjam:', idPeminjam); // Debug
-                console.log('Barang List:', barangList); // Debug
-
-                document.getElementById('id-pinjam').value = idPinjam; // Set id_pinjam
+                document.getElementById('id-pinjam').value = idPinjam;
                 document.getElementById('id-peminjam').value = idPeminjam;
                 document.getElementById('nama-peminjam').value = namaPeminjam;
 
-                // Reset container
                 const container = document.getElementById('barang-hilang-container');
                 container.innerHTML = '';
                 barangHilangCounter = 0;
 
-                // Tambah item pertama
                 addBarangHilangItem();
 
-                // Show button tambah jika lebih dari 1 barang
                 const btnTambah = document.getElementById('btn-tambah-barang');
                 if (barangList.length > 1) {
                     btnTambah.style.display = 'block';
@@ -573,22 +806,22 @@
             });
 
             div.innerHTML = `
-                        <div class="barang-header">
-                            <div class="barang-number">${itemNumber}</div>
-                            ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Nama Barang</label>
-                            <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
-                                ${optionsHtml}
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Jumlah Hilang</label>
-                            <input type="number" class="form-input qty-hilang" min="1" value="1" required>
-                            <small class="text-muted max-qty-text"></small>
-                        </div>
-                    `;
+                    <div class="barang-header">
+                        <div class="barang-number">${itemNumber}</div>
+                        ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Nama Barang</label>
+                        <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Jumlah Hilang</label>
+                        <input type="number" class="form-input qty-hilang" min="1" value="1" required>
+                        <small class="text-muted max-qty-text"></small>
+                    </div>
+                `;
 
             container.appendChild(div);
             barangHilangCounter++;
@@ -640,7 +873,6 @@
             const idPeminjam = document.getElementById('id-peminjam').value;
             const keterangan = document.getElementById('keterangan').value;
 
-            // Validasi id_pinjam
             if (!idPinjam) {
                 alert('ID Peminjaman tidak ditemukan');
                 return;
@@ -665,13 +897,11 @@
             }
 
             const data = {
-                id_pinjam: parseInt(idPinjam),  // Pastikan ini terkirim
+                id_pinjam: parseInt(idPinjam),
                 id_peminjam: parseInt(idPeminjam),
                 keterangan: keterangan || null,
                 barang: barangHilang
             };
-
-            console.log('Data yang akan dikirim:', data);
 
             try {
                 const response = await fetch('/barang-hilang', {
@@ -684,14 +914,12 @@
                 });
 
                 const result = await response.json();
-                console.log('Response dari server:', result);
 
                 if (result.success) {
                     alert('Barang hilang berhasil dilaporkan');
                     closeModal();
                     location.reload();
                 } else {
-                    // Tampilkan error lebih detail
                     let errorMsg = result.message || 'Terjadi kesalahan';
 
                     if (result.errors) {
@@ -711,34 +939,6 @@
                 console.error('Error saat submit:', error);
                 alert('Gagal menyimpan data: ' + error.message);
             }
-        });
-
-        /* ---------------- FILTER LOGIC ---------------- */
-        document.querySelectorAll(".switch-btn").forEach(btn => {
-            btn.addEventListener("click", function () {
-                document.querySelectorAll(".switch-btn").forEach(b => b.classList.remove("active"));
-                this.classList.add("active");
-                document.querySelectorAll("#peminjaman, #permintaan, #hilang").forEach(sec => sec.style.display = "none");
-                let target = this.dataset.target;
-                document.getElementById(target).style.display = "block";
-            });
-        });
-
-        document.querySelectorAll(".filter-btn").forEach(button => {
-            button.addEventListener("click", function () {
-                document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-                this.classList.add("active");
-                let filter = this.dataset.filter;
-                document.querySelectorAll(".filter-row").forEach(row => {
-                    if (filter === "semua") {
-                        row.style.display = "";
-                    } else if (row.classList.contains(filter)) {
-                        row.style.display = "";
-                    } else {
-                        row.style.display = "none";
-                    }
-                });
-            });
         });
     </script>
 @endsection
