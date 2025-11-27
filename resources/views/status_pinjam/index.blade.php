@@ -3,6 +3,8 @@
 
 @section('title', 'Dashboard')
 
+@section()
+
 @section('content')
     <style>
         .badge-dipinjam {
@@ -315,6 +317,8 @@
             cursor: pointer;
         }
     </style>
+
+
 
     <div class="container-fluid px-4 py-4">
         <!-- Header Section -->

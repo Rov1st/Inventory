@@ -2,64 +2,141 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Barang;
 use Illuminate\Http\Request;
+use App\Models\Barang;
+use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
+
+
 
 class BarangController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $search = $request->get('search');
+
+        $barangList = Barang::query()
+            ->when($search, function($query, $search) {
+                return $query->where('nama_barang', 'like', '%' . $search . '%');
+            })
+            ->get()
+            ->map(function($b){
+                $b->status_color = match($b->status) {
+                    'Tersedia' => 'success',
+                    'Habis' => 'danger',
+                    'Hampir Habis' => 'warning',
+                    default => 'secondary'
+                };
+                return $b;
+            });
+
+        return view('barang.index', compact('barangList'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+
+            public function store(Request $request)
+            {
+                $request->validate([
+                    'nama_barang' => 'required|string|unique:barang,nama_barang',
+                    'stok' => 'required|integer|min:0',
+                    'min_stok' => 'required|integer|min:0',
+                    'gambar' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+                    'deskripsi' => 'nullable|string'
+                ], [
+                    'nama_barang.required' => 'Nama barang wajib diisi.',
+                    'nama_barang.unique' => 'Nama barang tersebut sudah ada, silakan gunakan nama lain.',
+                    'stok.required' => 'Stok wajib diisi.',
+                    'stok.min' => 'Stok tidak boleh kurang dari 0.',
+                    'min_stok.required' => 'Min stok wajib diisi.',
+                    'min_stok.min' => 'Min stok tidak boleh kurang dari 0.',
+                    'gambar.image' => 'File harus berupa gambar.',
+                    'gambar.mimes' => 'Format gambar harus PNG, JPG, JPEG, atau WebP.',
+                    'gambar.max' => 'Ukuran gambar maksimal 2MB.'
+                ]);
+
+                // Logika status berdasarkan stok dan min_stok
+                if ($request->stok == 0) {
+                    $status = 'Habis';
+                } elseif ($request->stok <= $request->min_stok) {
+                    $status = 'Hampir Habis';
+                } else {
+                    $status = 'Tersedia';
+                }
+
+                $gambarPath = null;
+                if ($request->hasFile('gambar')) {
+                    $gambarPath = $request->file('gambar')->store('barang', 'public');
+                }
+
+                Barang::create([
+                    'nama_barang' => $request->nama_barang,
+                    'stok' => $request->stok,
+                    'min_stok' => $request->min_stok,
+                    'gambar' => $gambarPath,
+                    'deskripsi' => $request->deskripsi,
+                    'status' => $status
+                ]);
+
+                return redirect()->route('barang.index')->with('created', 'Barang berhasil ditambahkan.');
+            }
+
+
+            public function edit($id): View
+            {
+                $barang = Barang::findOrFail($id);
+                return view('barang.edit', compact('barang'));
+            }
+
+            public function update(Request $request, $id)
+            {
+                $validated = $request->validate([
+                    'nama_barang' => 'required|string',
+                    'stok'        => 'required|integer|min:0',
+                    'min_stok'    => 'required|integer|min:0',
+                    'gambar'      => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+                    'deskripsi'   => 'nullable|string',
+                ], [
+                    'gambar.image' => 'File harus berupa gambar.',
+                    'gambar.mimes' => 'Format gambar harus PNG, JPG, JPEG, atau WebP.',
+                    'gambar.max' => 'Ukuran gambar maksimal 2MB.',
+                    'min_stok.required' => 'Min stok wajib diisi.',
+                    'min_stok.min' => 'Min stok tidak boleh kurang dari 0.',
+                ]);
+
+                $barang = Barang::findOrFail($id);
+
+                // Proses gambar baru (jika ada)
+                if ($request->hasFile('gambar')) {
+                    // Hapus gambar lama
+                    if ($barang->gambar && Storage::exists('public/'.$barang->gambar)) {
+                        Storage::delete('public/'.$barang->gambar);
+                    }
+
+                    // Simpan gambar baru
+                    $path = $request->file('gambar')->store('barang', 'public');
+                    $validated['gambar'] = $path;
+                }
+
+                // Logika status otomatis berdasarkan stok dan min_stok
+                if ($validated['stok'] == 0) {
+                    $validated['status'] = 'Habis';
+                } elseif ($validated['stok'] <= $validated['min_stok']) {
+                    $validated['status'] = 'Hampir Habis';
+                } else {
+                    $validated['status'] = 'Tersedia';
+                }
+
+                $barang->update($validated);
+
+                return redirect()->route('barang.index')->with('updated', 'Barang berhasil diedit!');
+            }
+
+
+
+    public function destroy($id)
     {
-        //
+        Barang::findOrFail($id)->delete();
+        return back()->with('deleted', 'Barang berhasil dihapus.');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Barang $barang)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Barang $barang)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Barang $barang)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Barang $barang)
-    {
-        //
-    }
 }

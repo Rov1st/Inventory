@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\PinjamController;
+use App\Http\Controllers\BarangController;
+use App\Http\Controllers\LaporanController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Response;
 
@@ -12,12 +14,10 @@ Route::get('/', function () {
     return view('laporan.index');
 });
 
-Route::get('/barang', function () {
-    return view('barang.index');
-})->name('barang.index');
-Route::get('/barangedit', function () {
-    return view('barang.edit');
-})->name('barang.edit');
+Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
+Route::post('/barang', [BarangController::class, 'store'])->name('barang.store');
+Route::put('/barang/{id}', [BarangController::class, 'update'])->name('barang.update');
+Route::delete('/barang/{id}', [BarangController::class, 'destroy'])->name('barang.destroy');
 
 Route::get('/status', [PinjamController::class, 'index'])
     ->name('status_pinjam.index');
@@ -29,6 +29,10 @@ Route::post('/barang-hilang/selesai', [PinjamController::class, 'selesaiBarangHi
 
 Route::get('/form', [PinjamController::class, 'create'])->name('form.index');
 Route::post('/form', [PinjamController::class, 'store'])->name('form.store');
+
+Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+Route::post('/laporan/filter', [LaporanController::class, 'filter'])->name('laporan.filter');
+Route::get('/laporan/hilang', [LaporanController::class, 'hilang'])->name('tampil-hilang');
 
 // Route::get('/barang-hilang', function () {
 //     return view('hilang.index');
