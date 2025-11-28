@@ -3,8 +3,6 @@
 
 @section('title', 'Dashboard')
 
-@section()
-
 @section('content')
     <style>
         .badge-dipinjam {

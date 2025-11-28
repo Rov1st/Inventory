@@ -41,7 +41,7 @@ class BarangController extends Controller
                     'stok' => 'required|integer|min:0',
                     'min_stok' => 'required|integer|min:0',
                     'gambar' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
-                    'deskripsi' => 'nullable|string'
+                    'keterangan' => 'nullable|string'
                 ], [
                     'nama_barang.required' => 'Nama barang wajib diisi.',
                     'nama_barang.unique' => 'Nama barang tersebut sudah ada, silakan gunakan nama lain.',
@@ -73,7 +73,7 @@ class BarangController extends Controller
                     'stok' => $request->stok,
                     'min_stok' => $request->min_stok,
                     'gambar' => $gambarPath,
-                    'deskripsi' => $request->deskripsi,
+                    'keterangan' => $request->deskripsi,
                     'status' => $status
                 ]);
 
@@ -94,7 +94,7 @@ class BarangController extends Controller
                     'stok'        => 'required|integer|min:0',
                     'min_stok'    => 'required|integer|min:0',
                     'gambar'      => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
-                    'deskripsi'   => 'nullable|string',
+                    'keterangan'   => 'nullable|string',
                 ], [
                     'gambar.image' => 'File harus berupa gambar.',
                     'gambar.mimes' => 'Format gambar harus PNG, JPG, JPEG, atau WebP.',

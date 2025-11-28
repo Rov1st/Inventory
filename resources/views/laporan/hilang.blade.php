@@ -14,7 +14,7 @@
 
         .btn-download {
             padding: 10px 20px;
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            background-color: #22262f;
             color: white;
             border: none;
             border-radius: 8px;
@@ -154,7 +154,7 @@
 
         .btn-export {
             padding: 10px 20px;
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            background-color: #22262f;
             color: white;
             border: none;
             border-radius: 8px;
