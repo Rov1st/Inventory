@@ -96,8 +96,9 @@ class PinjamController extends Controller
      */
     public function index()
     {
-        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])->get();
+        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])->orderBy('id', 'desc')->get();
         $hilang = BarangHilang::with(['karyawan', 'barang'])
+            ->orderBy('id_pinjam', 'desc')
             ->where('status', 'Belum')
             ->get();
 

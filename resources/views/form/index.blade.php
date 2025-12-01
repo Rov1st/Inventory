@@ -372,6 +372,110 @@
         #success-modal button:active {
             transform: translateY(0);
         }
+
+        /* ========== MODAL ERROR STOK ========== */
+        #error-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 550px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease;
+        }
+
+        .error-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .error-modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 15px;
+        }
+
+        .error-modal-message {
+            font-size: 16px;
+            color: #6b7280;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .error-details {
+            background: #fef2f2;
+            border: 2px solid #fee2e2;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        .error-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #fee2e2;
+        }
+
+        .error-item:last-child {
+            border-bottom: none;
+        }
+
+        .error-item-name {
+            font-weight: 600;
+            color: #991b1b;
+            font-size: 15px;
+            margin-bottom: 5px;
+        }
+
+        .error-item-detail {
+            color: #7f1d1d;
+            font-size: 13px;
+        }
+
+        .error-item-detail .highlight {
+            font-weight: 700;
+            color: #dc2626;
+        }
+
+        .btn-close-error {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #22262f 0%, #2c3240 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-close-error:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
     </style>
 
     <div class="form-container">
@@ -492,14 +596,47 @@
         </div>
     </div>
 
+    <!-- ========== MODAL ERROR STOK ========== -->
+    <div id="error-modal">
+        <div class="error-modal-content">
+            <!-- Icon Error -->
+            <div class="error-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
+                    stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+            </div>
+
+            <!-- Title -->
+            <h3 class="error-modal-title">Stok Tidak Mencukupi!</h3>
+
+            <!-- Message -->
+            <p class="error-modal-message" id="error-message">
+                Maaf, stok barang yang Anda pilih tidak mencukupi untuk permintaan ini.
+            </p>
+
+            <!-- Detail Barang yang Stoknya Tidak Cukup -->
+            <div class="error-details" id="error-details">
+                <!-- Akan diisi secara dinamis via JavaScript -->
+            </div>
+
+            <!-- Button Close -->
+            <button class="btn-close-error" onclick="closeErrorModal()">
+                Mengerti, Tutup
+            </button>
+        </div>
+    </div>
+
     <script>
         let barangCounter = 1;
         const barangOptions = `
-                                                                        <option value="">Pilih Barang</option>
-                                                                        @foreach ($barang as $row)
-                                                                            <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
-                                                                        @endforeach
-                                                                    `;
+                                                <option value="">Pilih Barang</option>
+                                                @foreach ($barang as $row)
+                                                    <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                                                @endforeach
+                                            `;
 
         function addBarangItem() {
             const container = document.getElementById('barang-container');
@@ -510,37 +647,37 @@
             const itemNumber = barangCounter + 1;
 
             newItem.innerHTML = `
-                                                                            <div class="barang-header">
-                                                                                <div class="barang-number">${itemNumber}</div>
-                                                                                <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
-                                                                                    Hapus
-                                                                                </button>
-                                                                            </div>
+                                                    <div class="barang-header">
+                                                        <div class="barang-number">${itemNumber}</div>
+                                                        <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                                                            Hapus
+                                                        </button>
+                                                    </div>
 
-                                                                            <div class="form-row">
-                                                                                <div class="form-col">
-                                                                                    <label class="form-label">Nama Barang</label>
-                                                                                    <select class="form-select barang-select select2" required>
-                                                                                        ${barangOptions}
-                                                                                    </select>
-                                                                                </div>
+                                                    <div class="form-row">
+                                                        <div class="form-col">
+                                                            <label class="form-label">Nama Barang</label>
+                                                            <select class="form-select barang-select select2" required>
+                                                                ${barangOptions}
+                                                            </select>
+                                                        </div>
 
-                                                                                <div class="form-col" style="max-width: 200px;">
-                                                                                    <label class="form-label">Jumlah</label>
-                                                                                    <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
-                                                                                           onchange="validateQuantity(this)">
-                                                                                </div>
-                                                                            </div>
+                                                        <div class="form-col" style="max-width: 200px;">
+                                                            <label class="form-label">Jumlah</label>
+                                                            <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                                                                   onchange="validateQuantity(this)">
+                                                        </div>
+                                                    </div>
 
-                                                                            <div class="checkbox-wrapper">
-                                                                                <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
-                                                                                <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
-                                                                            </div>
+                                                    <div class="checkbox-wrapper">
+                                                        <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                                                        <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                                                    </div>
 
-                                                                            <div class="alert-info" id="info-${barangCounter}">
-                                                                                Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
-                                                                            </div>
-                                                                        `;
+                                                    <div class="alert-info" id="info-${barangCounter}">
+                                                        Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                                                    </div>
+                                                `;
 
             container.appendChild(newItem);
             barangCounter++;
@@ -710,11 +847,12 @@
                     // Berhasil - Tampilkan modal popup
                     showSuccessModal();
                 } else {
-                    // Gagal - tampilkan pesan error
-                    if (result.message) {
+                    // ✅ TAMPILKAN MODAL ERROR STOK
+                    if (result.data && Array.isArray(result.data)) {
+                        showErrorModal(result.message, result.data);
+                    } else if (result.message) {
                         alert(result.message);
                     } else if (result.errors) {
-                        // Tampilkan error validasi
                         let errorMessages = '';
                         for (let field in result.errors) {
                             errorMessages += result.errors[field].join('\n') + '\n';
@@ -748,13 +886,43 @@
 
         // Function jika user pilih ke halaman status
         function keHalamanStatus() {
-            if ("{{ session('role') }}" === 'admin') {
-                window.location.href = '/status';
-            }
-            else
-            {
-                window.location.href = '/barang'
-            }
+            window.location.href = '/status';
+        }
+
+        // Function untuk reset form
+        function resetForm() {
+            // Reset select karyawan
+            document.getElementById('select-karyawan').value = '';
+
+            // Reset tanggal
+            document.getElementById('tanggal-pinjam').value = '';
+
+            // Reset keterangan
+            document.getElementById('keterangan').value = '';
+
+            // Reset ke 1 barang item saja
+            const container = document.getElementById('barang-container');
+            const allItems = container.querySelectorAll('.barang-item');
+
+            // Hapus semua kecuali yang pertama
+            allItems.forEach((item, index) => {
+                if (index > 0) {
+                    item.remove();
+                }
+            });
+
+            // Reset item pertama
+            const firstItem = container.querySelector('.barang-item');
+            firstItem.querySelector('.barang-select').value = '';
+            firstItem.querySelector('.qty-input').value = 1;
+            firstItem.querySelector('.kategori-checkbox').checked = false;
+            toggleInfoMessage(0);
+
+            // Reset counter
+            barangCounter = 1;
+
+            // Scroll ke atas
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // Attach event listener ke button submit
@@ -810,6 +978,40 @@
 
             // Scroll ke atas
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ========== FUNCTION UNTUK MODAL ERROR ==========
+        function showErrorModal(message, details) {
+            const modal = document.getElementById('error-modal');
+            const errorMessage = document.getElementById('error-message');
+            const errorDetails = document.getElementById('error-details');
+
+            // Set message
+            errorMessage.textContent = message;
+
+            // Build details HTML
+            let detailsHTML = '';
+            details.forEach(item => {
+                detailsHTML += `
+                        <div class="error-item">
+                            <div class="error-item-name">📦 ${item.nama_barang}</div>
+                            <div class="error-item-detail">
+                                Stok tersedia: <span class="highlight">${item.stok_tersedia}</span> |
+                                Diminta: <span class="highlight">${item.qty_diminta}</span>
+                            </div>
+                        </div>
+                    `;
+            });
+
+            errorDetails.innerHTML = detailsHTML;
+
+            // Show modal
+            modal.style.display = 'flex';
+        }
+
+        function closeErrorModal() {
+            const modal = document.getElementById('error-modal');
+            modal.style.display = 'none';
         }
     </script>
 

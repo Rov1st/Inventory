@@ -30,7 +30,7 @@ Route::middleware('role:admin')->group(function () {
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
     Route::post('/laporan/filter', [LaporanController::class, 'filter'])->name('laporan.filter');
     Route::get('/laporan/hilang', [LaporanController::class, 'hilang'])->name('tampil-hilang');
-    
+
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/', [KaryawanController::class, 'index'])->name('index');
         Route::post('/store', [KaryawanController::class, 'store'])->name('store');
@@ -49,12 +49,7 @@ Route::middleware('role:admin,user')->group(function () {
     Route::post('/form', [PinjamController::class, 'store'])->name('form.store');
 });
 
-
-
-
-
-
-
+Route::get('barang/notifications/check', [BarangController::class, 'checkNotifications'])->name('barang.notifications.check');
 
 // Route::get('/barang-hilang', function () {
 //     return view('hilang.index');

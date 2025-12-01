@@ -246,11 +246,9 @@
                 </div>
             @endif
 
-            @if (session('role') === 'admin')
-                <button class="btn btn-asabri" id="TambahBarangBtn">
-                    Tambah Barang
-                </button>
-            @endif
+            <button class="btn btn-asabri" id="TambahBarangBtn">
+                Tambah Barang
+            </button>
 
 
             <!-- The Modal -->
@@ -297,10 +295,17 @@
                                 <label>GAMBAR BARANG</label>
                                 <input type="file" name="gambar" accept="image/png,image/jpeg,image/jpg,image/webp">
 
+                                <!-- KATEGORI -->
+                                <label>KATEGORI <span class="text-danger">*</span></label>
+                                <select name="kategori" class="form-control" required>
+                                    <option value="Pinjam">Pinjam</option>
+                                    <option value="Minta">Minta</option>
+                                </select>
+
                                 <!-- DESKRIPSI -->
                                 <label>DESKRIPSI BARANG</label>
-                                <textarea name="deskripsi" rows="3"
-                                    placeholder="Deskripsi">{{ old('deskripsi') }}</textarea>
+                                <textarea name="keterangan" rows="3"
+                                    placeholder="Deskripsi">{{ old('keterangan') }}</textarea>
 
                                 <!-- SUBMIT -->
                                 <button type="submit" class="btn btn-asabri"
@@ -358,7 +363,7 @@
                 @if(session('deleted'))
                     new bootstrap.Toast(document.getElementById('toastDeleted')).show();
                 @endif
-                                                    });
+                                        });
         </script>
 
 
@@ -381,28 +386,22 @@
                             <h6 class="card-title mt-2 mb-1 fw-bold">{{ $barang->nama_barang }}</h6>
                             <p class="card-text text-muted small mb-3">stok: {{ $barang->stok }}</p>
 
-                            @if (session('role') === 'admin')
-                                <button class="btn btn-dark btn-sm w-100" onclick="showBarangInfo(
-                                                                                        {{ $barang->id }},
-                                                                                        '{{ addslashes($barang->nama_barang) }}',
-                                                                                        {{ $barang->stok }},
-                                                                                        {{ $barang->min_stok }},
-                                                                                        '{{ $barang->status }}',
-                                                                                        '{{ addslashes($barang->deskripsi ?? '') }}',
-                                                                                        '{{ $barang->gambar ? asset('storage/' . $barang->gambar) : asset('images/no-image.png') }}'
-                                                                                    )">
-                                    Info Barang
-                                </button>
-                            @else
-                                <button class="btn btn-dark btn-sm w-100" onclick="showModalPinjam(
-                                                            {{ $barang->id }},
-                                                            '{{ addslashes($barang->nama_barang) }}',
-                                                            {{ $barang->stok }}
-                                                        )">
-                                    Pinjam
-                                </button>
-                            @endif
+                            {{-- @if (session('role') === 'admin') --}}
+                            <button class="btn btn-dark btn-sm w-100" onclick="showBarangInfo(
+                                                {{ $barang->id }},
+                                                '{{ addslashes($barang->nama_barang) }}',
+                                                {{ $barang->stok }},
+                                                {{ $barang->min_stok }},
+                                                '{{ $barang->status }}',
+                                                '{{ $barang->kategori }}',
+                                                '{{ addslashes($barang->keterangan ?? '') }}',
+                                                '{{ $barang->gambar ? asset('storage/' . $barang->gambar) : asset('images/no-image.png') }}'
+                                                )">
+                                Info Barang
+                            </button>
+                            {{-- @else
 
+                            @endif --}}
                         </div>
                     </div>
                 </div>
@@ -431,14 +430,15 @@
                     <p><strong>Nama Barang:</strong> <span id="modalNama"></span></p>
                     <p><strong>Stok:</strong> <span id="modalQty"></span></p>
                     <p><strong>Status:</strong> <span id="modalStatus" data-status=""></span></p>
+                    <p><strong>Kategori:</strong> <span id="modalKategori" data-kategori=""></span></p>
                     <p><strong>Deskripsi:</strong> <span id="modalDeskripsi"></span></p>
 
                     <!-- ✅ HIDDEN SPAN UNTUK MIN STOK -->
                     <span id="modalMinStok" style="display:none;"></span>
                 </div>
                 <div class="modal-footer">
-                    <button id="deleteBtn" type="button" class="btn btn-danger">Delete</button>
-                    <button id="btnEdit" type="button" class="btn btn-primary">Edit</button>
+                    <button id="deleteBtn" type="button" class="btn btn-danger" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">>Delete</button>
+                    <button id="btnEdit" type="button" class="btn btn-primary" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">>Edit</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
@@ -477,9 +477,16 @@
                         <input type="file" name="gambar" accept="image/png,image/jpeg,image/jpg,image/webp">
                         <small class="text-muted">Kosongkan jika tidak ingin mengganti gambar</small>
 
+                        <!-- KATEGORI -->
+                        <label>KATEGORI <span class="text-danger">*</span></label>
+                        <select id="editKategori" name="kategori" class="form-control" required>
+                            <option value="Pinjam">Pinjam</option>
+                            <option value="Minta">Minta</option>
+                        </select>
+
                         <!-- Deskripsi -->
                         <label>DESKRIPSI BARANG</label>
-                        <textarea id="editDeskripsi" name="deskripsi" rows="3"></textarea>
+                        <textarea id="editDeskripsi" name="keterangan" rows="3"></textarea>
 
                         <!-- Submit -->
                         <button type="submit" class="btn btn-asabri" style="margin-top: 20px; width: 100%; height: 45px;">
@@ -514,53 +521,6 @@
         </div>
     </div>
 
-    <!-- Modal Pinjam Barang -->
-    <div class="modal fade" id="modalPinjam" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Form Peminjaman Barang</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="formPinjam">
-                        @csrf
-
-                        <!-- ID Karyawan (readonly) -->
-                        <label>ID Karyawan</label>
-                        <input type="text" class="form-control" id="pinjamIdKaryawan" value="{{ session('id_karyawan') }}"
-                            readonly>
-
-                        <!-- Nama Barang (readonly) -->
-                        <label class="mt-3">Nama Barang</label>
-                        <input type="text" class="form-control" id="pinjamNamaBarang" readonly>
-                        <input type="hidden" id="pinjamIdBarang">
-
-                        <!-- Stok Tersedia (info) -->
-                        <label class="mt-3">Stok Tersedia</label>
-                        <input type="text" class="form-control" id="pinjamStok" readonly>
-
-                        <!-- Jumlah Pinjam -->
-                        <label class="mt-3">Jumlah Pinjam <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control" id="pinjamJumlah" min="1" required>
-                        <small class="text-muted" id="errorJumlah"></small>
-
-                        <!-- Tanggal Pinjam -->
-                        <label class="mt-3">Tanggal Pinjam <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" id="pinjamTanggal" value="{{ date('Y-m-d') }}" required>
-
-                        <!-- Keterangan -->
-                        <label class="mt-3">Keterangan</label>
-                        <textarea class="form-control" id="pinjamKeterangan" rows="3"></textarea>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="button" class="btn btn-asabri" onclick="submitPinjam()">Ajukan Pinjam</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
 
     @if ($errors->any())
@@ -573,14 +533,16 @@
     @endif
 
     <script>
-        function showBarangInfo(id, nama, stok, minStok, status, deskripsi, gambar) {
+        function showBarangInfo(id, nama, stok, minStok, status, kategori, keterangan, gambar) {
             document.getElementById("modalGambar").src = gambar;
             document.getElementById("modalNama").textContent = nama;
             document.getElementById("modalQty").textContent = stok;
             document.getElementById("modalMinStok").textContent = minStok;
             document.getElementById("modalStatus").textContent = status;
             document.getElementById("modalStatus").setAttribute("data-status", status);
-            document.getElementById("modalDeskripsi").textContent = deskripsi;
+            document.getElementById("modalKategori").textContent = kategori;
+            document.getElementById("modalKategori").setAttribute("data-kategori", kategori);
+            document.getElementById("modalDeskripsi").textContent = keterangan;
 
             document.getElementById("btnEdit").setAttribute("data-id", id);
             document.getElementById("deleteBtn").setAttribute("data-id", id);
@@ -620,16 +582,18 @@
 
 
         /*=== EDIT ===*/
-        document.getElementById("btnEdit").addEventListener("click", function () {
-            const id = this.dataset.id;
-            if (!id) {
-                alert("ID barang tidak ditemukan!");
-                return;
-            }
+        @if (session('role') === 'admin')
+            document.getElementById("btnEdit").addEventListener("click", function () {
+                const id = this.dataset.id;
+                if (!id) {
+                    alert("ID barang tidak ditemukan!");
+                    return;
+                }
 
-            document.getElementById("editNama").value = document.getElementById("modalNama").innerText;
+                document.getElementById("editNama").value = document.getElementById("modalNama").innerText;
             document.getElementById("editStok").value = document.getElementById("modalQty").innerText;
             document.getElementById("editMinStok").value = document.getElementById("modalMinStok").innerText;
+            document.getElementById("editKategori").value = document.getElementById("modalKategori").innerText;
             document.getElementById("editDeskripsi").value = document.getElementById("modalDeskripsi").innerText;
 
             document.getElementById("formEditBarang").action = "/barang/" + id;
@@ -640,6 +604,7 @@
             // Open edit modal
             document.getElementById("myModalEdit").style.display = "block";
         });
+        @endif
 
 
         document.querySelector("#myModalEdit .close").onclick = function () {
@@ -648,111 +613,27 @@
 
 
         // DELETE
-        document.getElementById("deleteBtn").addEventListener("click", function () {
+        @if (session('role') === 'admin')
+            document.getElementById("deleteBtn").addEventListener("click", function () {
 
-            const id = this.dataset.id;
+                const id = this.dataset.id;
 
-            if (!id) {
-                alert("ID barang tidak ditemukan!");
-                return;
-            }
+                if (!id) {
+                    alert("ID barang tidak ditemukan!");
+                    return;
+                }
 
-            document.getElementById("formDeleteBarang").action = "/barang/" + id;
+                document.getElementById("formDeleteBarang").action = "/barang/" + id;
 
-            // Tutup modal info dulu
-            bootstrap.Modal.getInstance(document.getElementById("barangModal")).hide();
+                // Tutup modal info dulu
+                bootstrap.Modal.getInstance(document.getElementById("barangModal")).hide();
 
-            // Buka modal konfirmasi delete
-            new bootstrap.Modal(document.getElementById("confirmDeleteModal")).show();
-        });
+                // Buka modal konfirmasi delete
+                new bootstrap.Modal(document.getElementById("confirmDeleteModal")).show();
+            });
+        @endif
 
-        // Show Modal Pinjam
-        function showModalPinjam(idBarang, namaBarang, stok) {
-            // Set data ke form
-            document.getElementById('pinjamIdBarang').value = idBarang;
-            document.getElementById('pinjamNamaBarang').value = namaBarang;
-            document.getElementById('pinjamStok').value = stok;
-            document.getElementById('pinjamJumlah').max = stok;
-            document.getElementById('pinjamJumlah').value = '';
-            document.getElementById('pinjamKeterangan').value = '';
-            document.getElementById('errorJumlah').textContent = '';
 
-            // Buka modal
-            new bootstrap.Modal(document.getElementById('modalPinjam')).show();
-        }
-
-        // Validasi real-time untuk jumlah
-        document.getElementById('pinjamJumlah').addEventListener('input', function () {
-            const max = parseInt(this.max);
-            const val = parseInt(this.value);
-            const error = document.getElementById('errorJumlah');
-
-            if (val > max) {
-                error.textContent = `Jumlah tidak boleh lebih dari ${max}`;
-                error.classList.add('text-danger');
-                this.value = max;
-            } else {
-                error.textContent = '';
-            }
-        });
-
-        // Submit Form Pinjam
-        function submitPinjam() {
-            const idBarang = document.getElementById('pinjamIdBarang').value;
-            const jumlah = document.getElementById('pinjamJumlah').value;
-            const tanggal = document.getElementById('pinjamTanggal').value;
-            const keterangan = document.getElementById('pinjamKeterangan').value;
-            const stok = parseInt(document.getElementById('pinjamStok').value);
-
-            // Validasi
-            if (!jumlah || parseInt(jumlah) < 1) {
-                alert('Jumlah pinjam harus diisi minimal 1');
-                return;
-            }
-
-            if (parseInt(jumlah) > stok) {
-                alert('Jumlah pinjam melebihi stok tersedia');
-                return;
-            }
-
-            if (!tanggal) {
-                alert('Tanggal pinjam harus diisi');
-                return;
-            }
-
-            // Kirim data ke server
-            fetch('/form', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                },
-                body: JSON.stringify({
-                    id_peminjam: {{ session('id_krywn') }}, // Ambil dari session
-                    tgl_pinjam: tanggal,
-                    keterangan: keterangan,
-                    barang: [{
-                        id_barang: parseInt(idBarang),
-                        qty: parseInt(jumlah),
-                        kategori: 'Pinjam'
-                    }]
-                })
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert('Peminjaman berhasil diajukan!');
-                        bootstrap.Modal.getInstance(document.getElementById('modalPinjam')).hide();
-                        location.reload(); // Reload untuk update stok
-                    } else {
-                        alert(data.message || 'Gagal mengajukan peminjaman');
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Terjadi kesalahan saat mengajukan peminjaman');
-                });
-        }
     </script>
 
 @endsection

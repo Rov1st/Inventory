@@ -8,11 +8,10 @@
     <style>
         .card {
             background: white;
-            padding: 30px;
             border-radius: 10px;
             max-width: 1000px;
             margin: auto;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
         }
 
         h2 {
@@ -72,71 +71,114 @@
         }
     </style>
 
-<div class="mb-6">
-    <h1 class="text-2xl font-bold">Laporan</h1>
-</div>
+    <div class="container-fluid px-4 py-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="text-3xl font-bold" style="color: #1f2937;">Laporan Barang Permintaan dan Peminjaman</h1>
+                <p class="text-muted">Analisis dan statistik Barang Permintaan dan Peminjaman</p>
+            </div>
+            <div class="d-flex gap-2">
+                    <div style="display: flex; gap: 10px;">
+                        <button id="downloadBtn" class="btn btn-asabri" style="margin-top: 15px; height: 40px; width: 140px; font-size: 14px; padding:0;">
+                            <i class="bi bi-download mr-1" style="font-size: 17px;"></i>
+                            Chart PNG</button>
+                        <button id="downloadExcelBtn" class="btn btn-asabri" style="margin-top: 15px; height: 40px; width: 140px; font-size: 14px; padding:0;">
+                            <i class="bi bi-download mr-1" style="font-size: 17px;"></i>
+                            Chart Excel</button>
+                    </div>
+            </div>
+        </div>
 
-<div class="card bg-white rounded-lg shadow" style="max-width: 100%;">
-    <!-- TANGGAL -->
-    <label>BULAN AWAL</label>
 
-    <div class="row">
-        <input type="month" id="startMonth" style="margin-left: 12px;height: 40px; width: 280px;">
+        <div class="card bg-white rounded-lg" style="max-width: 100%; padding-left: 20px; padding-right: 20px; padding-bottom: 20px; border: 1px solid white;">
 
-        <div class="col" style="margin-top: -50px;">
-            <label>BULAN AKHIR</label>
-            <input type="month" id="endMonth" style="height: 40px; width: 280px;">
+            <!-- TANGGAL -->
+            <label>BULAN AWAL</label>
+
+            <div class="row">
+                <input type="month" id="startMonth" style="margin-left: 12px;height: 40px; width: 280px;">
+
+                <div class="col" style="margin-top: -50px;">
+                    <label>BULAN AKHIR</label>
+                    <input type="month" id="endMonth" style="height: 40px; width: 280px;">
+                </div>
+            </div>
+
+        </div><br>
+
+        <!-- Modal for chart selection -->
+        <div id="downloadModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%;">
+                <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: bold;">Download Chart fromat PNG</h3>
+
+                <button id="downloadLeft" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-graph-up mr-1" style="font-size: 17px;"></i>
+                    Peminjaman per Bulan
+                </button>
+
+                <button id="downloadRight" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-bar-chart-line mr-1" style="font-size: 17px;"></i>
+                    Top Peminjam-Peminta
+                </button>
+
+                <button id="downloadBoth" style="width: 100%; margin-bottom: 20px; background: #4CAF50; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-file-earmark-bar-graph mr-1" style="font-size: 17px;"></i>
+                    Download Kedua Chart
+                </button>
+
+                <button id="closeModal" style="width: 100%; background: #999; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    Batal
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal for chart excel selection -->
+        <div id="downloadExcelModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%;">
+                <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: bold;">Download Chart fromat Excel</h3>
+
+                <button id="downloadExcelLeft" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-graph-up mr-1" style="font-size: 17px;"></i>
+                    Peminjaman per Bulan
+                </button>
+
+                <button id="downloadExcelRight" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-bar-chart-line mr-1" style="font-size: 17px;"></i>
+                    Top Peminjam-Peminta
+                </button>
+
+                <button id="downloadExcelBoth" style="width: 100%; margin-bottom: 20px; background: #4CAF50; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-file-earmark-bar-graph mr-1" style="font-size: 17px;"></i>
+                    Download Kedua Chart
+                </button>
+
+                <button id="closeExcelModal" style="width: 100%; background: #999; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    Batal
+                </button>
+            </div>
+        </div>
+        <br>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <!-- Card kiri -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Peminjaman per Bulan</h2>
+                <canvas id="chartLeft" height="140"></canvas>
+            </div>
+
+            <!-- Card kanan -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-xl font-semibold mb-4">Karyawan Terbanyak Meminjam-Meminta</h2>
+                <canvas id="chartRight" height="140"></canvas>
+            </div>
+
         </div>
     </div>
 
-    <div style="display: flex; gap: 10px;">
-        <button id="downloadBtn" style="margin-top: 15px; height: 40px; width: 140px; font-size: 14px; padding:0;">Download Chart</button>
-        <button id="filterBtn" style="margin-top: 15px; height: 40px; width: 140px; font-size: 14px; padding:0;">Filter Data</button>
-    </div>
 
-</div><br>
-
-<!-- Modal for chart selection -->
-<div id="downloadModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-    <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%;">
-        <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: bold;">Pilih Chart untuk Download</h3>
-
-        <button id="downloadLeft" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
-            📈 Peminjaman per Bulan (Line Chart)
-        </button>
-
-        <button id="downloadRight" style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
-            📊 Top Peminjam (Bar Chart)
-        </button>
-
-        <button id="downloadBoth" style="width: 100%; margin-bottom: 20px; background: #4CAF50; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
-            📥 Download Kedua Chart
-        </button>
-
-        <button id="closeModal" style="width: 100%; background: #999; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
-            Batal
-        </button>
-    </div>
-</div>
-<br>
-
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-    <!-- Card kiri -->
-    <div class="bg-white p-6 rounded-lg shadow">
-        <h2 class="text-xl font-semibold mb-4">Peminjaman per Bulan</h2>
-        <canvas id="chartLeft" height="140"></canvas>
-    </div>
-
-    <!-- Card kanan -->
-    <div class="bg-white p-6 rounded-lg shadow">
-        <h2 class="text-xl font-semibold mb-4">Karyawan Terbanyak Meminjam-Meminta</h2>
-        <canvas id="chartRight" height="140"></canvas>
-    </div>
-
-</div>
-
-
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
@@ -244,29 +286,21 @@
         });
     }
 
-    // Initialize with full data
-    initCharts(chartData.months, chartData.peminjaman, chartData.topPeminjam);
+    // Set default values to current month range (last 6 months)
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth();
 
-    // Filter functionality
-    document.getElementById('filterBtn').addEventListener('click', function() {
-        const startMonth = document.getElementById('startMonth').value;
-        const endMonth = document.getElementById('endMonth').value;
+    const sixMonthsAgo = new Date(currentYear, currentMonth - 5, 1);
+    const startMonthValue = sixMonthsAgo.toISOString().slice(0, 7);
+    const endMonthValue = today.toISOString().slice(0, 7);
 
-        if (!startMonth || !endMonth) {
-            alert('Silakan pilih bulan awal dan bulan akhir');
-            return;
-        }
+    document.getElementById('startMonth').value = startMonthValue;
+    document.getElementById('endMonth').value = endMonthValue;
 
-        const startDate = new Date(startMonth + '-01');
-        const endDate = new Date(endMonth + '-01');
-
-        if (startDate > endDate) {
-            alert('Bulan awal harus sebelum bulan akhir');
-            return;
-        }
-
-        // Show loading indicator
-        console.log('Sending request with:', { start_month: startMonth, end_month: endMonth });
+    // Function to load chart data
+    function loadChartData(startMonth, endMonth) {
+        console.log('Loading chart with:', { start_month: startMonth, end_month: endMonth });
 
         fetch('/laporan/filter', {
             method: 'POST',
@@ -295,19 +329,51 @@
             console.error('Error details:', error);
             alert('Terjadi kesalahan saat memfilter data: ' + error.message);
         });
+    }
+
+    // Auto-load chart on page load
+    window.addEventListener('DOMContentLoaded', function() {
+        loadChartData(startMonthValue, endMonthValue);
     });
 
-    // Set default values to current month range (last 6 months)
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = today.getMonth();
+    // Auto-update chart when date changes
+    document.getElementById('startMonth').addEventListener('change', function() {
+        const startMonth = document.getElementById('startMonth').value;
+        const endMonth = document.getElementById('endMonth').value;
 
-    const sixMonthsAgo = new Date(currentYear, currentMonth - 5, 1);
-    const startMonthValue = sixMonthsAgo.toISOString().slice(0, 7);
-    const endMonthValue = today.toISOString().slice(0, 7);
+        if (!startMonth || !endMonth) {
+            return;
+        }
 
-    document.getElementById('startMonth').value = startMonthValue;
-    document.getElementById('endMonth').value = endMonthValue;
+        const startDate = new Date(startMonth + '-01');
+        const endDate = new Date(endMonth + '-01');
+
+        if (startDate > endDate) {
+            alert('Bulan awal harus sebelum bulan akhir');
+            return;
+        }
+
+        loadChartData(startMonth, endMonth);
+    });
+
+    document.getElementById('endMonth').addEventListener('change', function() {
+        const startMonth = document.getElementById('startMonth').value;
+        const endMonth = document.getElementById('endMonth').value;
+
+        if (!startMonth || !endMonth) {
+            return;
+        }
+
+        const startDate = new Date(startMonth + '-01');
+        const endDate = new Date(endMonth + '-01');
+
+        if (startDate > endDate) {
+            alert('Bulan awal harus sebelum bulan akhir');
+            return;
+        }
+
+        loadChartData(startMonth, endMonth);
+    });
 
     // Download functionality
     const modal = document.getElementById('downloadModal');
@@ -364,6 +430,72 @@
         }, 500);
         modal.style.display = 'none';
     });
+
+    // Excel Modal Elements
+    const excelModal = document.getElementById('downloadExcelModal');
+    const downloadExcelLeft = document.getElementById('downloadExcelLeft');
+    const downloadExcelRight = document.getElementById('downloadExcelRight');
+    const downloadExcelBoth = document.getElementById('downloadExcelBoth');
+    const closeExcelModal = document.getElementById('closeExcelModal');
+
+    // Show Excel Modal
+    downloadExcelBtn.addEventListener('click', function() {
+        excelModal.style.display = 'flex';
+    });
+
+    // Close excel modal
+    closeExcelModal.addEventListener('click', function() {
+        excelModal.style.display = 'none';
+    });
+
+    // Close modal when clicking outside
+    excelModal.addEventListener('click', function(e) {
+        if (e.target === excelModal) {
+            excelModal.style.display = 'none';
+        }
+    });
+
+    // Convert chart data → Excel
+    function exportChartToExcel(chart, filename) {
+        const labels = chart.data.labels;
+        const dataset = chart.data.datasets[0].data;
+
+        let tableData = labels.map((label, index) => ({
+            Label: label,
+            Value: dataset[index]
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(tableData);
+        const wb = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+
+        XLSX.writeFile(wb, filename);
+    }
+
+    // LEFT CHART
+    downloadExcelLeft.addEventListener('click', function() {
+        exportChartToExcel(chartLeft, 'Peminjaman_per_Bulan.xlsx');
+        excelModal.style.display = 'none';
+    });
+
+    // RIGHT CHART
+    downloadExcelRight.addEventListener('click', function() {
+        exportChartToExcel(chartRight, 'Top_Peminjam.xlsx');
+        excelModal.style.display = 'none';
+    });
+
+    // BOTH
+    downloadExcelBoth.addEventListener('click', function() {
+        exportChartToExcel(chartLeft, 'Peminjaman_per_Bulan.xlsx');
+
+        setTimeout(() => {
+            exportChartToExcel(chartRight, 'Top_Peminjam.xlsx');
+        }, 500);
+
+        excelModal.style.display = 'none';
+    });
+
 </script>
 
 @endsection
