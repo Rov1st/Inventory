@@ -380,12 +380,17 @@
         <!-- NAMA KARYAWAN -->
         <div class="form-section">
             <label class="form-label">Nama Karyawan</label>
-            <select id="select-karyawan" class="form-select select2" required>
-                <option value="">Pilih Nama</option>
-                @foreach ($karyawan as $row)
-                    <option value="{{ $row->id_krywn }}">{{ $row->nama_karyawan }}</option>
-                @endforeach
-            </select>
+            @if (session('role') === 'admin')
+                <select id="select-karyawan" class="form-select select2" required>
+                    <option value="">Pilih Nama</option>
+                    @foreach ($karyawan as $row)
+                        <option value="{{ $row->id_krywn }}">{{ $row->nama_karyawan }}</option>
+                    @endforeach
+                </select>
+            @else
+                <input type="hidden" name="id_krywn" id="select-karyawan" value="{{ session('id_krywn') }}">
+                <input type="text" class="form-input" value="{{ session('nama_karyawan') }}" disabled readonly>
+            @endif
         </div>
 
         <!-- BARANG CONTAINER -->
@@ -490,11 +495,11 @@
     <script>
         let barangCounter = 1;
         const barangOptions = `
-                                            <option value="">Pilih Barang</option>
-                                            @foreach ($barang as $row)
-                                                <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
-                                            @endforeach
-                                        `;
+                                                                        <option value="">Pilih Barang</option>
+                                                                        @foreach ($barang as $row)
+                                                                            <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                                                                        @endforeach
+                                                                    `;
 
         function addBarangItem() {
             const container = document.getElementById('barang-container');
@@ -505,37 +510,37 @@
             const itemNumber = barangCounter + 1;
 
             newItem.innerHTML = `
-                                                <div class="barang-header">
-                                                    <div class="barang-number">${itemNumber}</div>
-                                                    <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
-                                                        Hapus
-                                                    </button>
-                                                </div>
+                                                                            <div class="barang-header">
+                                                                                <div class="barang-number">${itemNumber}</div>
+                                                                                <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                                                                                    Hapus
+                                                                                </button>
+                                                                            </div>
 
-                                                <div class="form-row">
-                                                    <div class="form-col">
-                                                        <label class="form-label">Nama Barang</label>
-                                                        <select class="form-select barang-select select2" required>
-                                                            ${barangOptions}
-                                                        </select>
-                                                    </div>
+                                                                            <div class="form-row">
+                                                                                <div class="form-col">
+                                                                                    <label class="form-label">Nama Barang</label>
+                                                                                    <select class="form-select barang-select select2" required>
+                                                                                        ${barangOptions}
+                                                                                    </select>
+                                                                                </div>
 
-                                                    <div class="form-col" style="max-width: 200px;">
-                                                        <label class="form-label">Jumlah</label>
-                                                        <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
-                                                               onchange="validateQuantity(this)">
-                                                    </div>
-                                                </div>
+                                                                                <div class="form-col" style="max-width: 200px;">
+                                                                                    <label class="form-label">Jumlah</label>
+                                                                                    <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                                                                                           onchange="validateQuantity(this)">
+                                                                                </div>
+                                                                            </div>
 
-                                                <div class="checkbox-wrapper">
-                                                    <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
-                                                    <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
-                                                </div>
+                                                                            <div class="checkbox-wrapper">
+                                                                                <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                                                                                <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                                                                            </div>
 
-                                                <div class="alert-info" id="info-${barangCounter}">
-                                                    Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
-                                                </div>
-                                            `;
+                                                                            <div class="alert-info" id="info-${barangCounter}">
+                                                                                Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                                                                            </div>
+                                                                        `;
 
             container.appendChild(newItem);
             barangCounter++;
@@ -743,43 +748,13 @@
 
         // Function jika user pilih ke halaman status
         function keHalamanStatus() {
-            window.location.href = '/status';
-        }
-
-        // Function untuk reset form
-        function resetForm() {
-            // Reset select karyawan
-            document.getElementById('select-karyawan').value = '';
-
-            // Reset tanggal
-            document.getElementById('tanggal-pinjam').value = '';
-
-            // Reset keterangan
-            document.getElementById('keterangan').value = '';
-
-            // Reset ke 1 barang item saja
-            const container = document.getElementById('barang-container');
-            const allItems = container.querySelectorAll('.barang-item');
-
-            // Hapus semua kecuali yang pertama
-            allItems.forEach((item, index) => {
-                if (index > 0) {
-                    item.remove();
-                }
-            });
-
-            // Reset item pertama
-            const firstItem = container.querySelector('.barang-item');
-            firstItem.querySelector('.barang-select').value = '';
-            firstItem.querySelector('.qty-input').value = 1;
-            firstItem.querySelector('.kategori-checkbox').checked = false;
-            toggleInfoMessage(0);
-
-            // Reset counter
-            barangCounter = 1;
-
-            // Scroll ke atas
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if ("{{ session('role') }}" === 'admin') {
+                window.location.href = '/status';
+            }
+            else
+            {
+                window.location.href = '/barang'
+            }
         }
 
         // Attach event listener ke button submit

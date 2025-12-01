@@ -25,7 +25,18 @@
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+
+    <script>
+        console.table({
+            'Logged In': {{ session('logged_in') ? 'true' : 'false' }},
+            'Role': '{{ session("role") }}',
+            'ID Karyawan': '{{ session("id_karyawan") }}'
+        });
+    </script>
 </head>
 
 

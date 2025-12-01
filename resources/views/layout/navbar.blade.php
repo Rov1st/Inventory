@@ -9,25 +9,29 @@
     </div>
 
     <div class="dropdown">
-        <button class="btn dropdown-toggle px-4 py-2 rounded-md text-sm" 
-                style="background-color: #292e39; color: white; margin-bottom: 15px; " 
-                type="button" 
-                id="dropdownMenuButton" 
-                data-bs-toggle="dropdown" 
-                aria-expanded="false">
-            Nama
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
-            <li>
-                <a class="dropdown-item" href="#">
-                    Ganti Password
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="#">
-                    Logout
-                </a>
-            </li>
-        </ul>
+            @php
+                $id = session('id_karyawan');
+            @endphp
+
+            <button class="btn dropdown-toggle px-4 py-2 rounded-md text-sm"
+                    style="background-color: #292e39; color: white; margin-bottom: 15px;"
+                    type="button"
+                    id="dropdownMenuButton"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                {{ $id }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a href="#" class="dropdown-item text-danger"
+                    onclick="event.preventDefault(); document.getElementById('logoutForm').submit();">
+                        Logout
+                    </a>
+
+                    <form id="logoutForm" action="/logout" method="POST" class="d-none">
+                        @csrf
+                    </form>
+                </li>
+            </ul>
     </div>
 </header>
