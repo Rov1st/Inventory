@@ -14,12 +14,12 @@ class BarangController extends Controller
         $search = $request->get('search');
 
         $barangList = Barang::query()
-            ->when($search, function($query, $search) {
+            ->when($search, function ($query, $search) {
                 return $query->where('nama_barang', 'like', '%' . $search . '%');
             })
             ->get()
-            ->map(function($b){
-                $b->status_color = match($b->status) {
+            ->map(function ($b) {
+                $b->status_color = match ($b->status) {
                     'Tersedia' => 'success',
                     'Habis' => 'danger',
                     'Hampir Habis' => 'warning',
@@ -107,8 +107,8 @@ class BarangController extends Controller
         // Proses gambar baru (jika ada)
         if ($request->hasFile('gambar')) {
             // Hapus gambar lama
-            if ($barang->gambar && Storage::exists('public/'.$barang->gambar)) {
-                Storage::delete('public/'.$barang->gambar);
+            if ($barang->gambar && Storage::exists('public/' . $barang->gambar)) {
+                Storage::delete('public/' . $barang->gambar);
             }
 
             // Simpan gambar baru
@@ -142,27 +142,57 @@ class BarangController extends Controller
      * Endpoint untuk mengecek barang yang hampir habis atau habis
      * Dipanggil via AJAX setiap beberapa detik
      */
+    // ========== NOTIFIKASI ENDPOINTS ==========
+
+    /**
+     * Endpoint untuk mengecek barang yang hampir habis atau habis
+     * Dipanggil via AJAX setiap beberapa detik
+     */
     public function checkNotifications(Request $request)
     {
-        // Ambil barang dengan status Hampir Habis atau Habis
+        // Barang kritis
         $barangKritis = Barang::whereIn('status', ['Hampir Habis', 'Habis'])
             ->orderBy('updated_at', 'desc')
             ->get()
-            ->map(function($b) {
+            ->map(function ($b) {
                 return [
+                    'type' => 'stok',
                     'id' => $b->id,
                     'nama_barang' => $b->nama_barang,
                     'stok' => $b->stok,
                     'min_stok' => $b->min_stok,
                     'status' => $b->status,
-                    'updated_at' => $b->updated_at->diffForHumans()
+                    'updated_at' => $b->updated_at->diffForHumans(),
+                    'timestamp' => $b->updated_at->timestamp
                 ];
             });
 
+        // Peminjaman menunggu konfirmasi
+        $peminjamanMenunggu = \App\Models\Pinjam::with('karyawan')
+            ->where('status', 'Menunggu Konfirmasi')
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($p) {
+                return [
+                    'type' => 'peminjaman',
+                    'id' => $p->id,
+                    'nama_peminjam' => $p->karyawan->nama_karyawan,
+                    'tgl_pinjam' => $p->tgl_pinjam,
+                    'status' => 'Menunggu Konfirmasi',
+                    'updated_at' => $p->created_at->diffForHumans(),
+                    'timestamp' => $p->created_at->timestamp
+                ];
+            });
+
+        // Gabungkan dan urutkan berdasarkan timestamp (terbaru di akhir)
+        $allNotifications = $barangKritis->concat($peminjamanMenunggu)
+            ->sortBy('timestamp')
+            ->values();
+
         return response()->json([
             'success' => true,
-            'count' => $barangKritis->count(),
-            'notifications' => $barangKritis
+            'count' => $allNotifications->count(),
+            'notifications' => $allNotifications
         ]);
     }
 }

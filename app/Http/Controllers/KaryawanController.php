@@ -217,4 +217,67 @@ class KaryawanController extends Controller
 
         return back()->with('deleted', 'User berhasil dihapus.');
     }
+
+    public function changePassword(Request $request)
+    {
+        try {
+            // Validation
+            $validated = $request->validate([
+                'current_password' => 'required',
+                'new_password' => 'required|min:6|max:150',
+                'new_password_confirmation' => 'required|same:new_password',
+            ], [
+                'current_password.required' => 'Password lama harus diisi',
+                'new_password.required' => 'Password baru harus diisi',
+                'new_password.min' => 'Password baru minimal 6 karakter',
+                'new_password_confirmation.required' => 'Konfirmasi password harus diisi',
+                'new_password_confirmation.same' => 'Konfirmasi password tidak cocok',
+            ]);
+
+            // Get current logged-in user
+            $userId = session('id_karyawan');
+
+            // Find karyawan by id_karyawan (bukan id_krywn)
+            $karyawan = Karyawan::where('id_karyawan', $userId)->first();
+
+            if (!$karyawan) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User tidak ditemukan'
+                ], 404);
+            }
+
+            // Check current password
+            if (!Hash::check($validated['current_password'], $karyawan->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Password lama tidak sesuai'
+                ], 422);
+            }
+
+            // Update password
+            $karyawan->update([
+                'password' => Hash::make($validated['new_password'])
+            ]);
+
+            Log::info('Password changed successfully for user: ' . $userId);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Password berhasil diubah'
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Exception $e) {
+            Log::error('Change password error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

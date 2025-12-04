@@ -5,6 +5,11 @@
 
 @section('content')
     <style>
+        .badge-warning {
+            background-color: #f59e0b;
+            color: #ffffff;
+        }
+
         .badge-dipinjam {
             background-color: #fbbf24;
             color: #78350f;
@@ -334,11 +339,31 @@
             <p class="text-muted" style="margin-top: -15px">Kelola dan pantau status peminjaman barang</p>
         </div>
 
+        <!-- Filter Bulanan -->
+        <div class="card bg-white rounded-lg mb-4"
+            style="padding: 20px; border: 1px solid #e5e7eb; box-shadow: 0 4px 12px rgba(131, 122, 182, 0.3);">
+            <div class="row align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label" style="font-weight: 600; font-size: 13px; color: #374151;">BULAN AWAL</label>
+                    <input type="month" id="startMonth" class="form-control" style="height: 40px;">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label" style="font-weight: 600; font-size: 13px; color: #374151;">BULAN AKHIR</label>
+                    <input type="month" id="endMonth" class="form-control" style="height: 40px;">
+                </div>
+                <div class="col-md-2">
+                    <button id="resetFilter" class="btn btn-secondary w-100" style="height: 40px;">Reset</button>
+                </div>
+            </div>
+        </div>
+
+
         <!-- PEMINJAMAN SECTION -->
         <div id="peminjaman">
             {{-- Middle Filter Button --}}
             <div class="period-selector" style="width: fit-content">
                 <button class="period-btn active filter-btn" data-filter="semua">Semua</button>
+                <button class="period-btn filter-btn" data-filter="menunggu">Menunggu Konfirmasi</button>
                 <button class="period-btn filter-btn" data-filter="dipinjam">Dipinjam</button>
                 <button class="period-btn filter-btn" data-filter="dikembalikan">Dikembalikan</button>
                 <button class="period-btn filter-btn" data-filter="terlambat">Terlalu lama</button>
@@ -376,7 +401,9 @@
                                         $deadline = \Carbon\Carbon::parse($item->tgl_pinjam)->addDays(7);
                                         $isLate = now()->gt($deadline);
 
-                                        if ($item->status === 'Dikembalikan') {
+                                        if ($item->status === 'Menunggu Konfirmasi') {
+                                            $statusClass = 'menunggu';
+                                        } elseif ($item->status === 'Dikembalikan') {
                                             $statusClass = 'dikembalikan';
                                         } elseif ($isLate) {
                                             $statusClass = 'terlambat';
@@ -402,7 +429,9 @@
                                         <td class="text-center">{{ $item->tgl_pinjam }}</td>
                                         <td class="text-center">{{ $item->tgl_kembali ?? '-' }}</td>
                                         <td class="text-center">
-                                            @if ($item->status == 'Dipinjam')
+                                            @if ($item->status == 'Menunggu Konfirmasi')
+                                                <span class="badge badge-warning px-3 py-2 rounded-pill">Menunggu Konfirmasi</span>
+                                            @elseif ($item->status == 'Dipinjam')
                                                 @if ($isLate)
                                                     <span class="badge badge-alert px-3 py-2 rounded-pill">Terlalu lama</span>
                                                 @else
@@ -414,7 +443,19 @@
                                         </td>
                                         <td class="text-center">
                                             <div class="flex justify-content-center space-x-1">
-                                                @if ($item->status == 'Dipinjam')
+                                                @if ($item->status == 'Menunggu Konfirmasi')
+                                                    @if (session('role') === 'admin')
+                                                        <form action="{{ route('pinjam.konfirmasi', $item->id) }}" method="POST"
+                                                            style="display: inline-block;">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-sm btn-action px-3 py-2 rounded-pill">
+                                                                Konfirmasi Peminjaman
+                                                            </button>
+                                                        </form>
+                                                    @else
+                                                        <span class="text-muted">Menunggu Konfirmasi Admin</span>
+                                                    @endif
+                                                @elseif ($item->status == 'Dipinjam')
                                                     <form action="{{ route('pinjam.kembalikan', $item->id) }}" method="POST"
                                                         style="display: inline-block;">
                                                         @csrf
@@ -619,6 +660,69 @@
 
     <script>
         class Pagination {
+            applyMonthFilter(startMonth, endMonth) {
+                this.monthFilterActive = true;
+                let baseRows = this.allRows;
+
+                // Jika di peminjaman dan ada filter status aktif → gunakan filtered rows dari status
+                const activeStatusBtn = document.querySelector('.filter-btn.active');
+                if (
+                    this.tbody.id === 'peminjaman-tbody' &&
+                    activeStatusBtn &&
+                    activeStatusBtn.dataset.filter !== 'semua'
+                ) {
+                    const statusFilter = activeStatusBtn.dataset.filter;
+                    baseRows = this.allRows.filter(row => row.classList.contains(statusFilter));
+                }
+
+                // Jika tidak memilih bulan sama sekali → tampilkan semua
+                if (!startMonth && !endMonth) {
+                    this.filteredRows = baseRows;
+                    this.currentPage = 1;
+                    this.render();
+                    return;
+                }
+
+                const filtered = baseRows.filter(row => {
+                    let dateCell;
+
+                    // Tentukan kolom tanggal berdasarkan tabel
+                    if (this.tbody.id === 'peminjaman-tbody') {
+                        dateCell = row.cells[3];        // Tanggal Pinjam
+                    } else if (this.tbody.id === 'permintaan-tbody') {
+                        dateCell = row.cells[4];        // Tanggal Pengambilan
+                    } else if (this.tbody.id === 'hilang-tbody') {
+                        return true;                    // Tidak ada filter tanggal
+                    }
+
+                    if (!dateCell) return true;
+
+                    const dateText = dateCell.textContent.trim();
+                    if (!dateText || dateText === '-') return false;
+
+                    const rowDate = new Date(dateText);
+                    if (isNaN(rowDate.getTime())) return false;
+
+                    // Year-Month format: 2025-03
+                    const rowYearMonth = `${rowDate.getFullYear()}-${String(rowDate.getMonth() + 1).padStart(2, '0')}`;
+                    // Filter sesuai rentang bulan
+                    if (startMonth && endMonth) {
+                        return rowYearMonth >= startMonth && rowYearMonth <= endMonth;
+                    }
+                    if (startMonth) {
+                        return rowYearMonth >= startMonth;
+                    }
+                    if (endMonth) {
+                        return rowYearMonth <= endMonth;
+                    }
+
+                    return true;
+                });
+
+                this.filteredRows = filtered;
+                this.currentPage = 1;
+                this.render();
+            }
             constructor(tbodyId, infoId, controlsId, pageSizeId) {
                 this.tbody = document.getElementById(tbodyId);
                 this.infoEl = document.getElementById(infoId);
@@ -712,6 +816,29 @@
                 permintaan: new Pagination("permintaan-tbody", "permintaan-info", "permintaan-pagination", "permintaan-page-size"),
                 hilang: new Pagination("hilang-tbody", "hilang-info", "hilang-pagination", "hilang-page-size"),
             };
+            // Setup Month Filter Event Listeners
+            const startMonthInput = document.getElementById('startMonth');
+            const endMonthInput = document.getElementById('endMonth');
+            const resetBtn = document.getElementById('resetFilter');
+
+            function applyMonthFilterToAll() {
+                const startMonth = startMonthInput.value;
+                const endMonth = endMonthInput.value;
+
+                // Apply ke semua paginator
+                Object.values(paginators).forEach(paginator => {
+                    paginator.applyMonthFilter(startMonth, endMonth);
+                });
+            }
+
+            startMonthInput.addEventListener('change', applyMonthFilterToAll);
+            endMonthInput.addEventListener('change', applyMonthFilterToAll);
+
+            resetBtn.addEventListener('click', () => {
+                startMonthInput.value = '';
+                endMonthInput.value = '';
+                applyMonthFilterToAll();
+            });
         });
 
         /* ================= TAB SWITCHING ================= */
@@ -808,22 +935,22 @@
             });
 
             div.innerHTML = `
-                    <div class="barang-header">
-                        <div class="barang-number">${itemNumber}</div>
-                        ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Nama Barang</label>
-                        <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
-                            ${optionsHtml}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Jumlah Hilang</label>
-                        <input type="number" class="form-input qty-hilang" min="1" value="1" required>
-                        <small class="text-muted max-qty-text"></small>
-                    </div>
-                `;
+                                                                                    <div class="barang-header">
+                                                                                        <div class="barang-number">${itemNumber}</div>
+                                                                                        ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
+                                                                                    </div>
+                                                                                    <div class="form-group">
+                                                                                        <label class="form-label">Nama Barang</label>
+                                                                                        <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
+                                                                                            ${optionsHtml}
+                                                                                        </select>
+                                                                                    </div>
+                                                                                    <div class="form-group">
+                                                                                        <label class="form-label">Jumlah Hilang</label>
+                                                                                        <input type="number" class="form-input qty-hilang" min="1" value="1" required>
+                                                                                        <small class="text-muted max-qty-text"></small>
+                                                                                    </div>
+                                                                                `;
 
             container.appendChild(div);
             barangHilangCounter++;
@@ -942,5 +1069,6 @@
                 alert('Gagal menyimpan data: ' + error.message);
             }
         });
+
     </script>
 @endsection

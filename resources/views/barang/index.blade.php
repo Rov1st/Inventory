@@ -152,7 +152,7 @@
             cursor: pointer;
         }
 
-        /*=== CARD ===*/
+        /=== CARD ===/
 
         .cardTambah {
             background: white;
@@ -239,14 +239,14 @@
                 @endif
             </form>
 
-            @if(request('search'))
+            {{-- @if(request('search'))
                 <div class="alert alert-info mb-3">
                     Hasil pencarian: <strong>{{ request('search') }}</strong>
                     ({{ $barangList->count() }} barang ditemukan)
                 </div>
-            @endif
+            @endif --}}
 
-            <button class="btn btn-asabri" id="TambahBarangBtn">
+            <button class="btn btn-asabri" id="TambahBarangBtn" style="{{ session('role') === 'admin' ? '' : 'pointer-events:none; opacity:0;' }}">
                 Tambah Barang
             </button>
 
@@ -409,7 +409,7 @@
             @empty
                 <div class="col-12 text-center py-5" style="margin-top: 150px;">
                     <h5 class="text-muted mt-3">Tidak Ada Barang</h5>
-                    <p class="text-muted">Silakan tambah barang terlebih dahulu</p>
+                    <p class="text-muted" style="{{ session('role') === 'admin' ? '' : 'pointer-events:none; opacity:0;' }}">Silakan tambah barang terlebih dahulu</p>
                 </div>
             @endforelse
 
@@ -581,7 +581,7 @@
         }
 
 
-        /*=== EDIT ===*/
+        /=== EDIT ===/
         @if (session('role') === 'admin')
             document.getElementById("btnEdit").addEventListener("click", function () {
                 const id = this.dataset.id;

@@ -632,11 +632,11 @@
     <script>
         let barangCounter = 1;
         const barangOptions = `
-                                                <option value="">Pilih Barang</option>
-                                                @foreach ($barang as $row)
-                                                    <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
-                                                @endforeach
-                                            `;
+                                                    <option value="">Pilih Barang</option>
+                                                    @foreach ($barang as $row)
+                                                        <option value="{{ $row->id }}">{{ $row->nama_barang }}</option>
+                                                    @endforeach
+                                                `;
 
         function addBarangItem() {
             const container = document.getElementById('barang-container');
@@ -647,37 +647,37 @@
             const itemNumber = barangCounter + 1;
 
             newItem.innerHTML = `
-                                                    <div class="barang-header">
-                                                        <div class="barang-number">${itemNumber}</div>
-                                                        <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
-                                                            Hapus
-                                                        </button>
-                                                    </div>
-
-                                                    <div class="form-row">
-                                                        <div class="form-col">
-                                                            <label class="form-label">Nama Barang</label>
-                                                            <select class="form-select barang-select select2" required>
-                                                                ${barangOptions}
-                                                            </select>
+                                                        <div class="barang-header">
+                                                            <div class="barang-number">${itemNumber}</div>
+                                                            <button type="button" class="btn btn-danger" onclick="removeBarangItem(this)">
+                                                                Hapus
+                                                            </button>
                                                         </div>
 
-                                                        <div class="form-col" style="max-width: 200px;">
-                                                            <label class="form-label">Jumlah</label>
-                                                            <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
-                                                                   onchange="validateQuantity(this)">
+                                                        <div class="form-row">
+                                                            <div class="form-col">
+                                                                <label class="form-label">Nama Barang</label>
+                                                                <select class="form-select barang-select select2" required>
+                                                                    ${barangOptions}
+                                                                </select>
+                                                            </div>
+
+                                                            <div class="form-col" style="max-width: 200px;">
+                                                                <label class="form-label">Jumlah</label>
+                                                                <input type="number" class="form-input qty-input" placeholder="1" min="1" value="1" required
+                                                                       onchange="validateQuantity(this)">
+                                                            </div>
                                                         </div>
-                                                    </div>
 
-                                                    <div class="checkbox-wrapper">
-                                                        <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
-                                                        <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
-                                                    </div>
+                                                        <div class="checkbox-wrapper">
+                                                            <input type="checkbox" class="kategori-checkbox" id="checkbox-${barangCounter}" onchange="toggleInfoMessage(${barangCounter})">
+                                                            <label for="checkbox-${barangCounter}">Tandai barang ini untuk diminta (bukan dipinjam)</label>
+                                                        </div>
 
-                                                    <div class="alert-info" id="info-${barangCounter}">
-                                                        Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
-                                                    </div>
-                                                `;
+                                                        <div class="alert-info" id="info-${barangCounter}">
+                                                            Jika checkbox dicentang, barang ini tidak akan diminta untuk dikembalikan ke gudang inventaris
+                                                        </div>
+                                                    `;
 
             container.appendChild(newItem);
             barangCounter++;
@@ -886,13 +886,19 @@
 
         // Function jika user pilih ke halaman status
         function keHalamanStatus() {
-            window.location.href = '/status';
-        }
+            @if (session('role') === 'admin')
+                window.location.href = '/status';
+            @else
+                window.location.href = '/barang';
+            @endif
+            }
 
         // Function untuk reset form
         function resetForm() {
             // Reset select karyawan
-            document.getElementById('select-karyawan').value = '';
+            @if (session('role') === 'admin')
+                document.getElementById('select-karyawan').value = '';
+            @endif
 
             // Reset tanggal
             document.getElementById('tanggal-pinjam').value = '';
@@ -934,9 +940,13 @@
         });
 
         // Function untuk reset form
+        // Function untuk reset form
         function resetForm() {
-            // Reset select karyawan dengan Select2
-            $('#select-karyawan').val(null).trigger('change');
+            // Reset select karyawan HANYA jika admin (yang punya dropdown Select2)
+            @if (session('role') === 'admin')
+                $('#select-karyawan').val(null).trigger('change');
+            @endif
+            // Jika bukan admin, hidden input tidak perlu direset karena valuenya dari session
 
             // Reset tanggal
             document.getElementById('tanggal-pinjam').value = '';
@@ -993,14 +1003,14 @@
             let detailsHTML = '';
             details.forEach(item => {
                 detailsHTML += `
-                        <div class="error-item">
-                            <div class="error-item-name">📦 ${item.nama_barang}</div>
-                            <div class="error-item-detail">
-                                Stok tersedia: <span class="highlight">${item.stok_tersedia}</span> |
-                                Diminta: <span class="highlight">${item.qty_diminta}</span>
+                            <div class="error-item">
+                                <div class="error-item-name">📦 ${item.nama_barang}</div>
+                                <div class="error-item-detail">
+                                    Stok tersedia: <span class="highlight">${item.stok_tersedia}</span> |
+                                    Diminta: <span class="highlight">${item.qty_diminta}</span>
+                                </div>
                             </div>
-                        </div>
-                    `;
+                        `;
             });
 
             errorDetails.innerHTML = detailsHTML;

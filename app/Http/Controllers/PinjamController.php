@@ -144,7 +144,7 @@ class PinjamController extends Controller
 
     public function hilang(Request $request)
     {
-        \Log::info('Request data:', $request->all());
+        Log::info('Request data:', $request->all());
 
         // Validasi input
         $validator = Validator::make($request->all(), [
@@ -347,17 +347,19 @@ class PinjamController extends Controller
         DB::beginTransaction();
 
         try {
-            // Simpan data peminjaman utama
+            // Tentukan status berdasarkan role
+            $status = session('role') === 'admin' ? 'Dipinjam' : 'Menunggu Konfirmasi';
+
             $pinjam = Pinjam::create([
                 'id_peminjam' => $request->id_peminjam,
                 'tgl_pinjam' => $request->tgl_pinjam,
-                'tgl_kembali' => null,
-                'status' => 'Dipinjam',
+                'status' => $status,
                 'keterangan' => $request->keterangan
             ]);
 
-            // Simpan detail peminjaman dan kurangi stok
+            // Simpan detail peminjaman DAN kurangi stok
             foreach ($request->barang as $item) {
+                // Simpan detail
                 Detail::create([
                     'id_pinjam' => $pinjam->id,
                     'id_barang' => $item['id_barang'],
@@ -365,10 +367,12 @@ class PinjamController extends Controller
                     'kategori' => $item['kategori']
                 ]);
 
-                // Kurangi stok
-                $barang = Barang::find($item['id_barang']);
-                $barang->stok -= $item['qty'];
-                $barang->save();
+                // Kurangi stok HANYA jika admin (status langsung Dipinjam)
+                if (session('role') === 'admin') {
+                    $barang = Barang::find($item['id_barang']);
+                    $barang->stok -= $item['qty'];
+                    $barang->save();
+                }
             }
 
             DB::commit();
@@ -395,35 +399,41 @@ class PinjamController extends Controller
         }
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Pinjam $pinjam)
+    public function konfirmasi($id)
     {
-        //
-    }
+        // Cek role admin
+        if (session('role') !== 'admin') {
+            return back()->with('error', 'Unauthorized');
+        }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Pinjam $pinjam)
-    {
-        //
-    }
+        $pinjam = Pinjam::with('detailPeminjaman')->findOrFail($id);
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Pinjam $pinjam)
-    {
-        //
-    }
+        // Validasi status
+        if ($pinjam->status !== 'Menunggu Konfirmasi') {
+            return back()->with('error', 'Peminjaman ini sudah dikonfirmasi');
+        }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Pinjam $pinjam)
-    {
-        //
+        DB::beginTransaction();
+        try {
+            // Update status menjadi Dipinjam
+            $pinjam->update([
+                'status' => 'Dipinjam'
+            ]);
+
+            // Kurangi stok barang
+            foreach ($pinjam->detailPeminjaman as $detail) {
+                $barang = Barang::find($detail->id_barang);
+                if ($barang) {
+                    $barang->stok -= $detail->qty;
+                    $barang->save();
+                }
+            }
+
+            DB::commit();
+            return back()->with('success', 'Peminjaman berhasil dikonfirmasi');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal konfirmasi: ' . $e->getMessage());
+        }
     }
 }
