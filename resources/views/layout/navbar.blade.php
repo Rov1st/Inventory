@@ -388,6 +388,8 @@
     </div>
 
     <div class="flex items-center" style="gap: 0;">
+
+        @if (session('role') === 'admin')
         {{-- Notification Bell --}}
         <div class="notification-bell" id="notificationBell">
             <i class="bi bi-bell-fill"></i>
@@ -406,6 +408,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- User Dropdown --}}
         <div class="user-dropdown">
@@ -500,6 +503,7 @@
     </div>
 </div>
 
+@if (session('role') === 'admin')
 {{-- Script untuk Notifikasi Real-time --}}
 <script>
     // ========== DECLARE AUDIO GLOBALLY ==========
@@ -577,7 +581,7 @@
                 title = '🔔 Peminjaman Baru';
                 body = `${notification.nama_peminjam} mengajukan peminjaman`;
                 icon = '/logo.png';
-            }
+            } 
 
             const notif = new Notification(title, {
                 body: body,
@@ -877,3 +881,4 @@
             });
     });
 </script>
+@endif

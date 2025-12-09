@@ -25,6 +25,11 @@
             color: white;
         }
 
+        .badge-konfirmasi-minta {
+            background-color: #8b5cf6;
+            color: white;
+        }
+
         .btn-alert {
             background-color: rgb(223, 76, 76);
             color: white;
@@ -513,6 +518,8 @@
                                     <th class="px-4 py-3 text-center">Barang</th>
                                     <th class="px-4 py-3 text-center">Jumlah</th>
                                     <th class="px-4 py-3 text-center">Tanggal Pengambilan</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
+                                    <th class="px-4 py-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="permintaan-tbody">
@@ -521,7 +528,7 @@
                                 @endphp
                                 @foreach ($items as $index => $item)
                                     @foreach ($item->detailPeminjaman as $detail)
-                                        @if ($detail->kategori === 'Minta')
+                                        @if (in_array($detail->kategori, ['Minta', 'Konfirmasi Minta']))
                                             @php $hasPermintaan = true; @endphp
                                             <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
                                                 <td>{{ $noPermintaan++ }}</td>
@@ -529,6 +536,29 @@
                                                 <td>{{ $detail->barang->nama_barang }}</td>
                                                 <td>{{ $detail->qty }}</td>
                                                 <td>{{ $item->tgl_pinjam }}</td>
+                                                <td>
+                                                    @if($detail->kategori === 'Konfirmasi Minta')
+                                                        <span class="badge badge-konfirmasi-minta px-3 py-2 rounded-pill">Menunggu
+                                                            Konfirmasi</span>
+                                                    @else
+                                                        <span class="badge badge-returned px-3 py-2 rounded-pill">Disetujui</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if($detail->kategori === 'Konfirmasi Minta' && session('role') === 'admin')
+                                                        <form action="{{ route('pinjam.konfirmasi-permintaan', $item->id) }}" method="POST"
+                                                            style="display: inline-block;">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-sm btn-action px-3 py-2 rounded-pill">
+                                                                Konfirmasi Permintaan
+                                                            </button>
+                                                        </form>
+                                                    @elseif($detail->kategori === 'Konfirmasi Minta')
+                                                        <span class="text-muted">Menunggu Konfirmasi Admin</span>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
                                             </tr>
                                         @endif
                                     @endforeach
@@ -705,6 +735,7 @@
 
                     // Year-Month format: 2025-03
                     const rowYearMonth = `${rowDate.getFullYear()}-${String(rowDate.getMonth() + 1).padStart(2, '0')}`;
+
                     // Filter sesuai rentang bulan
                     if (startMonth && endMonth) {
                         return rowYearMonth >= startMonth && rowYearMonth <= endMonth;
@@ -723,6 +754,7 @@
                 this.currentPage = 1;
                 this.render();
             }
+
             constructor(tbodyId, infoId, controlsId, pageSizeId) {
                 this.tbody = document.getElementById(tbodyId);
                 this.infoEl = document.getElementById(infoId);
@@ -816,6 +848,7 @@
                 permintaan: new Pagination("permintaan-tbody", "permintaan-info", "permintaan-pagination", "permintaan-page-size"),
                 hilang: new Pagination("hilang-tbody", "hilang-info", "hilang-pagination", "hilang-page-size"),
             };
+
             // Setup Month Filter Event Listeners
             const startMonthInput = document.getElementById('startMonth');
             const endMonthInput = document.getElementById('endMonth');
@@ -935,22 +968,22 @@
             });
 
             div.innerHTML = `
-                                                                                    <div class="barang-header">
-                                                                                        <div class="barang-number">${itemNumber}</div>
-                                                                                        ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
-                                                                                    </div>
-                                                                                    <div class="form-group">
-                                                                                        <label class="form-label">Nama Barang</label>
-                                                                                        <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
-                                                                                            ${optionsHtml}
-                                                                                        </select>
-                                                                                    </div>
-                                                                                    <div class="form-group">
-                                                                                        <label class="form-label">Jumlah Hilang</label>
-                                                                                        <input type="number" class="form-input qty-hilang" min="1" value="1" required>
-                                                                                        <small class="text-muted max-qty-text"></small>
-                                                                                    </div>
-                                                                                `;
+                <div class="barang-header">
+                    <div class="barang-number">${itemNumber}</div>
+                    ${barangHilangCounter > 0 ? '<button type="button" class="btn-danger-small" onclick="removeBarangHilang(this)">Hapus</button>' : ''}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nama Barang</label>
+                    <select class="form-select barang-select-hilang" required onchange="updateMaxQty(this)">
+                        ${optionsHtml}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Jumlah Hilang</label>
+                    <input type="number" class="form-input qty-hilang" min="1" value="1" required>
+                    <small class="text-muted max-qty-text"></small>
+                </div>
+            `;
 
             container.appendChild(div);
             barangHilangCounter++;
@@ -1070,5 +1103,44 @@
             }
         });
 
+        // ========== DEBUG KONFIRMASI PERMINTAAN ==========
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('=== DEBUG KONFIRMASI PERMINTAAN ===');
+
+            // Cek apakah ada form konfirmasi permintaan
+            const forms = document.querySelectorAll('form[action*="konfirmasi-permintaan"]');
+            console.log('Jumlah form konfirmasi permintaan:', forms.length);
+
+            forms.forEach((form, index) => {
+                console.log(`Form ${index + 1}:`, form);
+                console.log('Action:', form.action);
+
+                const button = form.querySelector('button[type="submit"]');
+                console.log('Button:', button);
+
+                // Test apakah button bisa diklik
+                if (button) {
+                    button.addEventListener('click', function (e) {
+                        console.log('Button diklik!');
+                    });
+                }
+            });
+
+            // Cek session role
+            console.log('Session role dari PHP:', '{{ session("role") }}');
+
+            // Cek semua row permintaan
+            const rows = document.querySelectorAll('#permintaan-tbody tr');
+            console.log('Total rows permintaan:', rows.length);
+
+            rows.forEach((row, index) => {
+                const badge = row.querySelector('.badge-konfirmasi-minta');
+                if (badge) {
+                    console.log(`Row ${index + 1} kategori: Konfirmasi Minta`);
+                    const actionCell = row.querySelector('td:last-child');
+                    console.log('Action cell content:', actionCell?.innerHTML);
+                }
+            });
+        });
     </script>
 @endsection

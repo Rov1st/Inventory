@@ -156,6 +156,135 @@
     background: white;
     cursor: pointer;
 }
+
+/* ====== MODAL CUSTOM ====== */
+.modalTambah {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modalEdit {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Modal Content/Box */
+.modalTambah .modal-content,
+.modalEdit .modal-content {
+  background-color: #fefefe;
+  margin: 30px auto;
+  padding: 20px;
+  border: 1px solid #888;
+  max-width: 950px;
+  width: 90%;
+  border-radius: 8px;
+  position: relative;
+}
+
+.modal-content:active {
+  transform: translateY(-2px);
+  transition: transform 0.2s;
+}
+
+/* Close Button */
+.close {
+  color: #aaa;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus {
+  color: black;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Card Tambah */
+.cardTambah {
+  padding: 20px;
+}
+
+.cardTambah label {
+  display: block;
+  margin-top: 15px;
+  margin-bottom: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  color: #374151;
+}
+
+.cardTambah input[type="text"],
+.cardTambah input[type="password"],
+.cardTambah input[type="number"],
+.cardTambah input[type="file"],
+.cardTambah select,
+.cardTambah textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.cardTambah input:focus,
+.cardTambah select:focus,
+.cardTambah textarea:focus {
+  outline: none;
+  border-color: #282d38;
+}
+
+.cardTambah .row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+
+.cardTambah .col-md-6 {
+  flex: 1;
+}
+
+/* Avatar preview */
+.avatar-preview {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  margin: 10px auto;
+}
+
+.modalEdit {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: rgba(0, 0, 0, 0.5);
+}
 </style>
 
 <div class="container-fluid px-4 py-4">
@@ -178,11 +307,11 @@
       </form>
 
       <!-- TOP RIGHT BUTTON -->
-      <div>
-        <button type="button" class="btn btn-asabri" data-bs-toggle="modal" data-bs-target="#modalTambah">
-          <i class="fas fa-plus me-2" style="margin-left: -8px;"></i>Tambah User
-        </button>
-      </div>
+        <div>
+          <button type="button" class="btn btn-asabri" id="btnTambahUser">
+            <i class="fas fa-plus me-2"></i>Tambah User
+          </button>
+        </div>
     </div>
   </div>
 
@@ -210,117 +339,114 @@
   @endif
 
   <!-- Modal Tambah -->
-  <div class="modal fade" id="modalTambah" tabindex="-1" aria-labelledby="modalTambahLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="modalTambahLabel" style="font-weight: bold;">
-            <i class="fas fa-user-plus me-2"></i>FORM TAMBAH USER
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
+<div id="modalTambah" class="modalTambah">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span class="close" data-modal="modalTambah">&times;</span>
+    </div>
 
-        <div class="modal-body">
-          {{-- Error message --}}
-          @if ($errors->any())
-            <div class="alert alert-danger">
-              <strong>Terjadi kesalahan:</strong>
-              <ul class="mb-0">
-                @foreach ($errors->all() as $error)
-                  <li>{{ $error }}</li>
-                @endforeach
-              </ul>
-            </div>
-          @endif
+    <div class="modal-body">
+      <div class="cardTambah">
+        <h2 style="font-weight: bold; font-size: 25px; margin-bottom: 50px;">
+          FORM TAMBAH USER
+        </h2>
 
-          <form action="{{ route('user.store') }}" method="POST" enctype="multipart/form-data" id="formTambahUser">
-            @csrf
+        {{-- Error message --}}
+        @if ($errors->any())
+          <div class="alert alert-danger">
+            <strong>Terjadi kesalahan:</strong>
+            <ul class="mb-0">
+              @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
 
-            <div class="row">
-              <div class="col-md-6">
-                {{-- ID KARYAWAN --}}
-                <label class="form-label">ID Karyawan <span class="text-danger">*</span></label>
-                <input type="text" name="id_karyawan" class="form-control" value="{{ old('id_karyawan') }}" required>
-              </div>
+        <form action="{{ route('user.store') }}" method="POST" enctype="multipart/form-data" id="formTambahUser">
+          @csrf
 
-              <div class="col-md-6">
-                {{-- NAMA KARYAWAN --}}
-                <label class="form-label">Nama Karyawan <span class="text-danger">*</span></label>
-                <input type="text" name="nama_karyawan" class="form-control" value="{{ old('nama_karyawan') }}" required>
-              </div>
+          <div class="row">
+            <div class="col-md-6">
+              {{-- ID KARYAWAN --}}
+              <label>ID KARYAWAN <span class="text-danger">*</span></label>
+              <input type="text" name="id_karyawan" placeholder="Masukkan ID Karyawan" value="{{ old('id_karyawan') }}" required>
             </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                {{-- KODE KANCAB --}}
-                <label class="form-label">Kode Kancab <span class="text-danger">*</span></label>
-                <input type="text" name="kode_kancab" class="form-control" value="{{ old('kode_kancab') }}" required>
-              </div>
+            <div class="col-md-6">
+              {{-- NAMA KARYAWAN --}}
+              <label>NAMA KARYAWAN <span class="text-danger">*</span></label>
+              <input type="text" name="nama_karyawan" placeholder="Masukkan Nama Karyawan" value="{{ old('nama_karyawan') }}" required>
+            </div>
+          </div>
 
-              <div class="col-md-6">
-                {{-- JABATAN --}}
-                <label class="form-label">Jabatan <span class="text-danger">*</span></label>
-                <input type="text" name="jabatan" class="form-control" value="{{ old('jabatan') }}" required>
-              </div>
+          <div class="row">
+            <div class="col-md-6">
+              {{-- KODE KANCAB --}}
+              <label>KODE KANCAB <span class="text-danger">*</span></label>
+              <input type="text" name="kode_kancab" placeholder="Masukkan Kode Kancab" value="{{ old('kode_kancab') }}" required>
             </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                {{-- STATUS KARYAWAN --}}
-                <label class="form-label">Status Karyawan <span class="text-danger">*</span></label>
-                <select name="status_karyawan" class="form-select" required>
-                  <option value="">-- Pilih Status --</option>
-                  <option value="1" {{ old('status_karyawan') == '1' ? 'selected' : '' }}>Aktif</option>
-                  <option value="0" {{ old('status_karyawan') == '0' ? 'selected' : '' }}>Tidak Aktif</option>
-                </select>
-              </div>
+            <div class="col-md-6">
+              {{-- JABATAN --}}
+              <label>JABATAN <span class="text-danger">*</span></label>
+              <input type="text" name="jabatan" placeholder="Masukkan Jabatan" value="{{ old('jabatan') }}" required>
+            </div>
+          </div>
 
-              <div class="col-md-6">
-                {{-- POSISI --}}
-                <label class="form-label">Posisi <span class="text-danger">*</span></label>
-                <input type="text" name="posisi" class="form-control" value="{{ old('posisi') }}" required>
-              </div>
+          <div class="row">
+            <div class="col-md-6">
+              {{-- STATUS KARYAWAN --}}
+              <label>STATUS KARYAWAN <span class="text-danger">*</span></label>
+              <select name="status_karyawan" class="form-control" required>
+                <option value="">-- Pilih Status --</option>
+                <option value="1" {{ old('status_karyawan') == '1' ? 'selected' : '' }}>Aktif</option>
+                <option value="0" {{ old('status_karyawan') == '0' ? 'selected' : '' }}>Tidak Aktif</option>
+              </select>
             </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                {{-- PASSWORD --}}
-                <label class="form-label">Password <span class="text-danger">*</span></label>
-                <input type="password" name="password" class="form-control" required minlength="6">
-                <small class="text-muted">Minimal 6 karakter</small>
-              </div>
+            <div class="col-md-6">
+              {{-- POSISI --}}
+              <label>POSISI <span class="text-danger">*</span></label>
+              <input type="text" name="posisi" placeholder="Masukkan Posisi" value="{{ old('posisi') }}" required>
+            </div>
+          </div>
 
-              <div class="col-md-6">
-                {{-- ROLE --}}
-                <label class="form-label">Role <span class="text-danger">*</span></label>
-                <select name="role" class="form-select" required>
-                  <option value="">-- Pilih Role --</option>
-                  <option value="Admin" {{ old('role') == 'Admin' ? 'selected' : '' }}>Admin</option>
-                  <option value="User" {{ old('role') == 'User' ? 'selected' : '' }}>User</option>
-                </select>
-              </div>
+          <div class="row">
+            <div class="col-md-6">
+              {{-- PASSWORD --}}
+              <label>PASSWORD <span class="text-danger">*</span></label>
+              <input type="password" name="password" placeholder="Minimal 6 karakter" required minlength="6">
             </div>
 
-            {{-- FOTO KARYAWAN --}}
-            <label class="form-label">Foto Karyawan (optional)</label>
-            <input type="file" name="foto_karyawan" class="form-control" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="previewImage(this, 'previewTambah')">
+            <div class="col-md-6">
+              {{-- ROLE --}}
+              <label>ROLE <span class="text-danger">*</span></label>
+              <select name="role" class="form-control" required>
+                <option value="">-- Pilih Role --</option>
+                <option value="Admin" {{ old('role') == 'Admin' ? 'selected' : '' }}>Admin</option>
+                <option value="User" {{ old('role') == 'User' ? 'selected' : '' }}>User</option>
+              </select>
+            </div>
+          </div>
+
+          {{-- FOTO KARYAWAN --}}
+          <label>FOTO KARYAWAN</label>
+          <input type="file" name="foto_karyawan" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="previewImage(this, 'previewTambah')">
+          <div class="text-center mt-2">
             <img id="previewTambah" class="avatar-preview d-none" alt="Preview">
-            <small class="text-muted d-block">Format: JPG, JPEG, PNG, WEBP. Max: 2MB</small>
+          </div>
 
-          </form>
-        </div>
+          {{-- SUBMIT --}}
+          <button type="submit" class="btn btn-asabri" style="margin-top: 20px; width: 100%; height: 45px;">
+            Konfirmasi Penambahan
+          </button>
+        </form>
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-            <i class="fas fa-times me-2" style="margin-left: -8px;"></i>Batal
-          </button>
-          <button type="submit" form="formTambahUser" class="btn btn-asabri">
-            <i class="fas fa-check me-2" style="margin-left: -8px;"></i>Konfirmasi Penambahan
-          </button>
-        </div>
       </div>
     </div>
   </div>
+</div>
 
   <!-- Table Section -->
   <div id="user">
@@ -419,98 +545,96 @@
 </div>
 
 <!-- Modal Edit -->
-<div class="modal fade" id="modalEdit" tabindex="-1" aria-labelledby="modalEditLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      @if (isset($editData) && $editData)
-        <form action="{{ route('user.update', $editData->id_krywn) }}" method="POST" enctype="multipart/form-data">
-          @csrf
-          @method('PUT')
+<div id="modalEdit" class="modalEdit">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span class="close" data-modal="modalEdit">&times;</span>
+    </div>
 
-          <div class="modal-header">
-            <h5 class="modal-title" id="modalEditLabel">
-              <i class="fas fa-user-edit me-2"></i>Edit User
-            </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
+    <div class="modal-body">
+      <div class="cardTambah">
+        <h2 style="font-weight: bold; font-size: 25px; margin-bottom: 50px;">
+          FORM EDIT USER
+        </h2>
 
-          <div class="modal-body">
+        @if (isset($editData) && $editData)
+          <form action="{{ route('user.update', $editData->id_krywn) }}" method="POST" enctype="multipart/form-data" id="formEditUser">
+            @csrf
+            @method('PUT')
+
             <div class="row">
               <div class="col-md-6">
-                <label class="form-label">ID Karyawan <span class="text-danger">*</span></label>
-                <input type="text" name="id_karyawan" class="form-control" value="{{ $editData->id_karyawan }}" required>
+                <label>ID KARYAWAN <span class="text-danger">*</span></label>
+                <input type="text" name="id_karyawan" placeholder="Masukkan ID Karyawan" value="{{ $editData->id_karyawan }}" required>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">Nama Karyawan <span class="text-danger">*</span></label>
-                <input type="text" name="nama_karyawan" class="form-control" value="{{ $editData->nama_karyawan }}" required>
+                <label>NAMA KARYAWAN <span class="text-danger">*</span></label>
+                <input type="text" name="nama_karyawan" placeholder="Masukkan Nama Karyawan" value="{{ $editData->nama_karyawan }}" required>
               </div>
             </div>
 
             <div class="row">
               <div class="col-md-6">
-                <label class="form-label">Kode Kancab <span class="text-danger">*</span></label>
-                <input type="text" name="kode_kancab" class="form-control" value="{{ $editData->kode_kancab }}" required>
+                <label>KODE KANCAB <span class="text-danger">*</span></label>
+                <input type="text" name="kode_kancab" placeholder="Masukkan Kode Kancab" value="{{ $editData->kode_kancab }}" required>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">Jabatan <span class="text-danger">*</span></label>
-                <input type="text" name="jabatan" class="form-control" value="{{ $editData->jabatan }}" required>
+                <label>JABATAN <span class="text-danger">*</span></label>
+                <input type="text" name="jabatan" placeholder="Masukkan Jabatan" value="{{ $editData->jabatan }}" required>
               </div>
             </div>
 
             <div class="row">
               <div class="col-md-6">
-                <label class="form-label">Status Karyawan <span class="text-danger">*</span></label>
-                <select name="status_karyawan" class="form-select" required>
+                <label>STATUS KARYAWAN <span class="text-danger">*</span></label>
+                <select name="status_karyawan" class="form-control" required>
                   <option value="1" {{ $editData->status_karyawan == 1 ? 'selected' : '' }}>Aktif</option>
                   <option value="0" {{ $editData->status_karyawan == 0 ? 'selected' : '' }}>Tidak Aktif</option>
                 </select>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">Posisi <span class="text-danger">*</span></label>
-                <input type="text" name="posisi" class="form-control" value="{{ $editData->posisi }}" required>
+                <label>POSISI <span class="text-danger">*</span></label>
+                <input type="text" name="posisi" placeholder="Masukkan Posisi" value="{{ $editData->posisi }}" required>
               </div>
             </div>
 
             <div class="row">
               <div class="col-md-6">
-                <label class="form-label">Password (Kosongkan jika tidak ingin mengubah)</label>
-                <input type="password" name="password" class="form-control" minlength="6">
-                <small class="text-muted">Minimal 6 karakter</small>
+                <label>PASSWORD <span class="text-muted">(Kosongkan jika tidak ingin mengubah)</span></label>
+                <input type="password" name="password" placeholder="Minimal 6 karakter" minlength="6">
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">Role <span class="text-danger">*</span></label>
-                <select name="role" class="form-select" required>
+                <label>ROLE <span class="text-danger">*</span></label>
+                <select name="role" class="form-control" required>
                   <option value="Admin" {{ $editData->role == 'Admin' ? 'selected' : '' }}>Admin</option>
                   <option value="User" {{ $editData->role == 'User' ? 'selected' : '' }}>User</option>
                 </select>
               </div>
             </div>
 
-            <label class="form-label">Foto Karyawan</label>
+            <label>FOTO KARYAWAN</label>
             @if ($editData->foto_karyawan)
-              <div class="mb-2">
+              <div class="text-center mb-2">
                 <img src="{{ asset('storage/' . $editData->foto_karyawan) }}" alt="Current photo" class="avatar-preview">
+                <p class="text-muted" style="font-size: 12px;">Foto saat ini</p>
               </div>
             @endif
-            <input type="file" name="foto_karyawan" class="form-control" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="previewImage(this, 'previewEdit')">
-            <img id="previewEdit" class="avatar-preview d-none" alt="Preview">
-            <small class="text-muted d-block">Format: JPG, JPEG, PNG, WEBP. Max: 2MB</small>
-          </div>
+            <input type="file" name="foto_karyawan" accept="image/png,image/jpeg,image/jpg,image/webp" onchange="previewImage(this, 'previewEdit')">
+            <div class="text-center mt-2">
+              <img id="previewEdit" class="avatar-preview d-none" alt="Preview">
+            </div>
 
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-              <i class="fas fa-times me-2"></i>Batal
+            <button type="submit" class="btn btn-asabri" style="margin-top: 20px; width: 100%; height: 45px;">
+              Konfirmasi Perubahan
             </button>
-            <button type="submit" class="btn btn-primary">
-              <i class="fas fa-save me-2"></i>Update
-            </button>
-          </div>
-        </form>
-      @endif
+          </form>
+        @endif
+
+      </div>
     </div>
   </div>
 </div>
@@ -559,7 +683,90 @@
   </div>
 </div>
 
+@if (isset($editData) && $editData)
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Modal Edit - Auto open ketika ada editData
+  const modalEdit = document.getElementById('modalEdit');
+  const closeBtnEdit = document.querySelector('.close[data-modal="modalEdit"]');
+
+  // Auto open modal edit
+  if (modalEdit) {
+    modalEdit.style.display = 'block';
+  }
+
+  // Close button
+  if (closeBtnEdit) {
+    closeBtnEdit.addEventListener('click', function() {
+      modalEdit.style.display = 'none';
+      // Redirect ke halaman user setelah close
+      window.location.href = "{{ route('user.index') }}";
+    });
+  }
+
+  // Close ketika klik di luar modal
+  window.addEventListener('click', function(event) {
+    if (event.target == modalEdit) {
+      modalEdit.style.display = 'none';
+      window.location.href = "{{ route('user.index') }}";
+    }
+  });
+});
+</script>
+@endif
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.btnEdit').forEach(button => {
+    button.addEventListener('click', function() {
+      const userId = this.dataset.id;
+      window.location.href = `{{ url('/user/edit') }}/${userId}`;
+    });
+  });
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Modal Tambah
+  const modalTambah = document.getElementById('modalTambah');
+  const btnTambah = document.getElementById('btnTambahUser'); // Ganti selector ini
+  const closeBtn = document.querySelector('.close[data-modal="modalTambah"]');
+
+  // Event listener untuk button tambah
+  if (btnTambah) {
+    btnTambah.addEventListener('click', function() {
+      modalTambah.style.display = 'block';
+    });
+  }
+
+  // Close button
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function() {
+      modalTambah.style.display = 'none';
+    });
+  }
+
+  // Close ketika klik di luar modal
+  window.addEventListener('click', function(event) {
+    if (event.target == modalTambah) {
+      modalTambah.style.display = 'none';
+    }
+  });
+
+  // Image preview function
+  window.previewImage = function(input, previewId) {
+    const preview = document.getElementById(previewId);
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        preview.src = e.target.result;
+        preview.classList.remove('d-none');
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  };
+});
+
 document.addEventListener("DOMContentLoaded", function () {
   const modalDelete = new bootstrap.Modal(document.getElementById("confirmDeleteModal"));
   const formDelete = document.getElementById("formDeleteBarang");

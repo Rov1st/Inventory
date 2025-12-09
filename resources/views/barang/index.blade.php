@@ -2,7 +2,6 @@
 
 @section('content')
 
-
     <style>
         .card {
             border: 1px solid #e0e0e0;
@@ -73,67 +72,56 @@
         }
 
         /* ====== MODAL ====== */
-
-        /* The Modal (background) */
         .modalTambah {
             display: none;
-            /* Hidden by default */
             position: fixed;
-            /* Stay in place */
-            z-index: 1;
-            /* Sit on top */
+            z-index: 9999;
             left: 0;
             top: 0;
             width: 100%;
-            /* Full width */
             height: 100%;
-            /* Full height */
-            overflow: auto;
-            /* Enable scroll if needed */
-            background-color: rgb(0, 0, 0);
-            /* Fallback color */
-            background-color: rgba(0, 0, 0, 0.4);
-            /* Black w/ opacity */
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: rgba(0, 0, 0, 0.5);
         }
 
-        /* The Modal (background) */
         .modalEdit {
             display: none;
-            /* Hidden by default */
             position: fixed;
-            /* Stay in place */
-            z-index: 1;
-            /* Sit on top */
+            z-index: 9999;
             left: 0;
             top: 0;
             width: 100%;
-            /* Full width */
             height: 100%;
-            /* Full height */
-            overflow: auto;
-            /* Enable scroll if needed */
-            background-color: rgb(0, 0, 0);
-            /* Fallback color */
-            background-color: rgba(0, 0, 0, 0.4);
-            /* Black w/ opacity */
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: rgba(0, 0, 0, 0.5);
         }
 
-        /* Modal Content/Box */
-        .modal-content {
+        /* Modal Content/Box - Untuk Custom Modal (Tambah & Edit) */
+        .modalTambah .modal-content,
+        .modalEdit .modal-content {
             background-color: #fefefe;
-            margin: 10% auto;
-            /* 15% from the top and centered */
+            margin: 30px auto;
             padding: 20px;
             border: 1px solid #888;
-            width: 80%;
-            /* Could be more or less, depending on screen size */
+            max-width: 950px;
+            width: 90%;
             border-radius: 8px;
-            margin-top: 80px;
+            position: relative;
         }
 
         .modal-content:active {
             transform: translateY(-2px);
             transition: transform 0.2s;
+        }
+
+        /* Bootstrap Modal (Info Barang) - biarkan default Bootstrap */
+        #barangModal .modal-content,
+        #confirmDeleteModal .modal-content {
+            margin: auto;
+            width: 100%;
+            max-width: none;
         }
 
         /* The Close Button */
@@ -152,8 +140,7 @@
             cursor: pointer;
         }
 
-        /=== CARD ===/
-
+        /* ====== CARD ====== */
         .cardTambah {
             background: white;
             padding: 30px;
@@ -173,7 +160,6 @@
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
             margin-bottom: 50px;
         }
-
 
         label {
             display: block;
@@ -239,17 +225,9 @@
                 @endif
             </form>
 
-            {{-- @if(request('search'))
-                <div class="alert alert-info mb-3">
-                    Hasil pencarian: <strong>{{ request('search') }}</strong>
-                    ({{ $barangList->count() }} barang ditemukan)
-                </div>
-            @endif --}}
-
             <button class="btn btn-asabri" id="TambahBarangBtn" style="{{ session('role') === 'admin' ? '' : 'pointer-events:none; opacity:0;' }}">
                 Tambah Barang
             </button>
-
 
             <!-- The Modal -->
             <div id="myModal" class="modalTambah">
@@ -285,11 +263,11 @@
 
                                 <!-- STOK -->
                                 <label>STOK <span class="text-danger">*</span></label>
-                                <input type="number" name="stok" value="{{ old('stok', 0) }}" required>
+                                <input type="number" name="stok" value="{{ old('stok', ) }}" required>
 
                                 <!-- MIN STOK -->
                                 <label>MIN STOK <span class="text-danger">*</span></label>
-                                <input type="number" name="min_stok" value="{{ old('min_stok', 0) }}" required>
+                                <input type="number" name="min_stok" value="{{ old('min_stok', ) }}" required>
 
                                 <!-- GAMBAR -->
                                 <label>GAMBAR BARANG</label>
@@ -320,9 +298,7 @@
             </div>
         </div>
 
-
         <div class="toast-container position-fixed bottom-0 end-0 p-3">
-
             {{-- TOAST CREATE --}}
             <div id="toastCreated" class="toast text-bg-success border-0 mb-2">
                 <div class="d-flex">
@@ -346,33 +322,12 @@
                     <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
                 </div>
             </div>
-
         </div>
 
-
-        <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                @if(session('created'))
-                    new bootstrap.Toast(document.getElementById('toastCreated')).show();
-                @endif
-
-                @if(session('updated'))
-                    new bootstrap.Toast(document.getElementById('toastUpdated')).show();
-                @endif
-
-                @if(session('deleted'))
-                    new bootstrap.Toast(document.getElementById('toastDeleted')).show();
-                @endif
-                                        });
-        </script>
-
-
         <div class="row g-3">
-
             @forelse($barangList as $barang)
                 <div class="col-lg-3 col-md-4 col-sm-6">
                     <div class="card shadow-sm">
-
                         @if ($barang->gambar)
                             <img src="{{ asset('storage/' . $barang->gambar) }}" class="card-img-top"
                                 style="height: 180px; object-fit: cover;">
@@ -386,7 +341,6 @@
                             <h6 class="card-title mt-2 mb-1 fw-bold">{{ $barang->nama_barang }}</h6>
                             <p class="card-text text-muted small mb-3">stok: {{ $barang->stok }}</p>
 
-                            {{-- @if (session('role') === 'admin') --}}
                             <button class="btn btn-dark btn-sm w-100" onclick="showBarangInfo(
                                                 {{ $barang->id }},
                                                 '{{ addslashes($barang->nama_barang) }}',
@@ -399,20 +353,15 @@
                                                 )">
                                 Info Barang
                             </button>
-                            {{-- @else
-
-                            @endif --}}
                         </div>
                     </div>
                 </div>
-
             @empty
                 <div class="col-12 text-center py-5" style="margin-top: 150px;">
                     <h5 class="text-muted mt-3">Tidak Ada Barang</h5>
                     <p class="text-muted" style="{{ session('role') === 'admin' ? '' : 'pointer-events:none; opacity:0;' }}">Silakan tambah barang terlebih dahulu</p>
                 </div>
             @endforelse
-
         </div>
     </div>
 
@@ -429,16 +378,16 @@
                         style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px;"><br>
                     <p><strong>Nama Barang:</strong> <span id="modalNama"></span></p>
                     <p><strong>Stok:</strong> <span id="modalQty"></span></p>
-                    <p><strong>Status:</strong> <span id="modalStatus" data-status=""></span></p>
                     <p><strong>Kategori:</strong> <span id="modalKategori" data-kategori=""></span></p>
                     <p><strong>Deskripsi:</strong> <span id="modalDeskripsi"></span></p>
 
-                    <!-- ✅ HIDDEN SPAN UNTUK MIN STOK -->
+                    <!-- HIDDEN SPAN UNTUK MIN STOK -->
+                    <p style="display:none;"><strong>Status:</strong> <span id="modalStatus" data-status="" style="display:none;"></span></p>
                     <span id="modalMinStok" style="display:none;"></span>
                 </div>
                 <div class="modal-footer">
-                    <button id="deleteBtn" type="button" class="btn btn-danger" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">>Delete</button>
-                    <button id="btnEdit" type="button" class="btn btn-primary" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">>Edit</button>
+                    <button id="deleteBtn" type="button" class="btn btn-danger" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Delete</button>
+                    <button id="btnEdit" type="button" class="btn btn-primary" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Edit</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
@@ -455,7 +404,6 @@
                 <div class="cardEdit">
                     <h2 style="font-weight: bold; font-size: 25px; margin-bottom: 50px;">EDIT BARANG</h2>
 
-                    {{-- ACTION KOSONG DULU, NANTI DIISI JAVASCRIPT --}}
                     <form id="formEditBarang" method="POST" enctype="multipart/form-data" action="">
                         @csrf
                         @method('PUT')
@@ -466,11 +414,11 @@
 
                         <!-- Stok -->
                         <label>STOK</label>
-                        <input id="editStok" name="stok" type="number" required>
+                        <input id="editStok" name="stok" type="text" required pattern="[0-9]+" title="Hanya angka yang diperbolehkan">
 
                         <!-- MIN STOK -->
                         <label>MIN STOK</label>
-                        <input id="editMinStok" name="min_stok" type="number" required>
+                        <input id="editMinStok" name="min_stok" type="text" required pattern="[0-9]+" title="Hanya angka yang diperbolehkan">
 
                         <!-- Gambar -->
                         <label>GAMBAR BARANG</label>
@@ -502,7 +450,6 @@
     <div class="modal fade" id="confirmDeleteModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-
                 <div class="modal-body text-center p-4">
                     <h5 class="mb-3 fw-bold">Apakah anda yakin ingin menghapus barang?</h5>
 
@@ -516,22 +463,40 @@
                         </button>
                     </form>
                 </div>
-
             </div>
         </div>
     </div>
 
+    {{-- Script untuk Toast Notifications --}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            @if(session('created'))
+                new bootstrap.Toast(document.getElementById('toastCreated')).show();
+            @endif
 
+            @if(session('updated'))
+                new bootstrap.Toast(document.getElementById('toastUpdated')).show();
+            @endif
 
+            @if(session('deleted'))
+                new bootstrap.Toast(document.getElementById('toastDeleted')).show();
+            @endif
+        });
+    </script>
+
+    {{-- Script untuk Error Handling - HANYA 1 SCRIPT --}}
     @if ($errors->any())
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                // buka modal otomatis
-                document.getElementById('myModal').style.display = 'block';
+                const isEditError = {{ old('_method') === 'PUT' ? 'true' : 'false' }};
+                if (!isEditError) {
+                    document.getElementById('myModal').style.display = 'block';
+                }
             });
         </script>
     @endif
 
+    {{-- Script Utama --}}
     <script>
         function showBarangInfo(id, nama, stok, minStok, status, kategori, keterangan, gambar) {
             document.getElementById("modalGambar").src = gambar;
@@ -551,37 +516,45 @@
             modal.show();
         }
 
-
-        //Get the modal
+        // Get the modal
         var modal = document.getElementById("myModal");
-
-        // Get the button that opens the modal
         var btn = document.getElementById("TambahBarangBtn");
-
-        // Get the <span> element that closes the modal
         var span = document.getElementsByClassName("close")[0];
 
-        // When the user clicks on the button, open the modal
+        // Open modal when button clicked
         btn.onclick = function () {
             modal.style.display = "block";
+            document.body.style.overflow = "hidden"; // Prevent body scroll
         }
 
-        // When the user clicks on <span> (x), close the modal
+        // Close modal when X clicked
         span.onclick = function () {
             modal.style.display = "none";
+            document.body.style.overflow = "auto"; // Re-enable body scroll
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+                document.body.style.overflow = "auto";
+            }
+            if (event.target == modalEdit) {
+                modalEdit.style.display = "none";
+                document.body.style.overflow = "auto";
+            }
         }
 
         // MODAL EDIT
         var modalEdit = document.getElementById("myModalEdit");
         var spanEdit = document.querySelector("#myModalEdit .close");
 
-        // x close modal edit
         spanEdit.onclick = function () {
             modalEdit.style.display = "none";
+            document.body.style.overflow = "auto"; // Re-enable body scroll
         }
 
-
-        /=== EDIT ===/
+        /* === EDIT FUNCTIONALITY === */
         @if (session('role') === 'admin')
             document.getElementById("btnEdit").addEventListener("click", function () {
                 const id = this.dataset.id;
@@ -591,31 +564,32 @@
                 }
 
                 document.getElementById("editNama").value = document.getElementById("modalNama").innerText;
-            document.getElementById("editStok").value = document.getElementById("modalQty").innerText;
-            document.getElementById("editMinStok").value = document.getElementById("modalMinStok").innerText;
-            document.getElementById("editKategori").value = document.getElementById("modalKategori").innerText;
-            document.getElementById("editDeskripsi").value = document.getElementById("modalDeskripsi").innerText;
+                document.getElementById("editStok").value = parseInt(
+                    document.getElementById("modalQty").innerText.replace(/\D/g, ''));
+                document.getElementById("editMinStok").value = parseInt(
+                    document.getElementById("modalMinStok").innerText.replace(/\D/g, ''));
+                document.getElementById("editKategori").value = document.getElementById("modalKategori").innerText;
+                document.getElementById("editDeskripsi").value = document.getElementById("modalDeskripsi").innerText;
 
-            document.getElementById("formEditBarang").action = "/barang/" + id;
+                document.getElementById("formEditBarang").action = "/barang/" + id;
 
-            // Close the info modal
-            bootstrap.Modal.getInstance(document.getElementById("barangModal")).hide();
+                // Close the info modal
+                bootstrap.Modal.getInstance(document.getElementById("barangModal")).hide();
 
-            // Open edit modal
-            document.getElementById("myModalEdit").style.display = "block";
-        });
+                // Open edit modal
+                document.getElementById("myModalEdit").style.display = "block";
+                document.body.style.overflow = "hidden"; // Prevent body scroll
+            });
         @endif
-
 
         document.querySelector("#myModalEdit .close").onclick = function () {
             document.getElementById("myModalEdit").style.display = "none";
+            document.body.style.overflow = "auto"; // Re-enable body scroll
         };
 
-
-        // DELETE
+        /* === DELETE FUNCTIONALITY === */
         @if (session('role') === 'admin')
             document.getElementById("deleteBtn").addEventListener("click", function () {
-
                 const id = this.dataset.id;
 
                 if (!id) {
@@ -625,15 +599,22 @@
 
                 document.getElementById("formDeleteBarang").action = "/barang/" + id;
 
-                // Tutup modal info dulu
+                // Close info modal
                 bootstrap.Modal.getInstance(document.getElementById("barangModal")).hide();
 
-                // Buka modal konfirmasi delete
+                // Open delete confirmation modal
                 new bootstrap.Modal(document.getElementById("confirmDeleteModal")).show();
             });
         @endif
 
+        document.getElementById("formEditBarang").addEventListener("submit", function(e) {
+            // Normalize input: remove leading zeros
+            let stokInput = document.getElementById("editStok");
+            let minStokInput = document.getElementById("editMinStok");
 
+            stokInput.value = parseInt(stokInput.value) || 0;
+            minStokInput.value = parseInt(minStokInput.value) || 0;
+        });
     </script>
 
 @endsection

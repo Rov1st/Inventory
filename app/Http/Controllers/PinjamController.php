@@ -70,12 +70,7 @@ class PinjamController extends Controller
                 $barang->save();
             }
 
-            // 3. Hapus dari tabel barang_hilang (tanpa PK, gunakan where clause)
-            // DB::table('barang_hilang')
-            //     ->where('id_pinjam', $idPinjam)
-            //     ->where('id_barang', $idBarang)
-            //     ->delete();
-
+            // 3. Update status di tabel barang_hilang
             DB::table('barang_hilang')
                 ->where('id_pinjam', $idPinjam)
                 ->where('id_barang', $idBarang)
@@ -338,7 +333,7 @@ class PinjamController extends Controller
         if (!empty($stokTidakCukup)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Stok ' . $barang->nama_barang . ' tidak mencukupi',
+                'message' => 'Stok ' . $stokTidakCukup[0]['nama_barang'] . ' tidak mencukupi',
                 'data' => $stokTidakCukup
             ], 422);
         }
@@ -347,8 +342,29 @@ class PinjamController extends Controller
         DB::beginTransaction();
 
         try {
-            // Tentukan status berdasarkan role
-            $status = session('role') === 'admin' ? 'Dipinjam' : 'Menunggu Konfirmasi';
+            $isAdmin = session('role') === 'admin';
+
+            // Cek apakah semua barang adalah permintaan (Minta)
+            $semuaMinta = collect($request->barang)->every(function($item) {
+                return $item['kategori'] === 'Minta';
+            });
+
+            // Cek apakah ada barang pinjam
+            $adaPinjam = collect($request->barang)->contains(function($item) {
+                return $item['kategori'] === 'Pinjam';
+            });
+
+            // Tentukan status berdasarkan kondisi
+            if ($semuaMinta && !$isAdmin) {
+                // User hanya minta barang tanpa pinjam -> langsung Dikembalikan
+                $status = 'Dikembalikan';
+            } elseif ($adaPinjam && !$isAdmin) {
+                // User pinjam barang (bisa mixed dengan minta) -> Menunggu Konfirmasi
+                $status = 'Menunggu Konfirmasi';
+            } else {
+                // Admin -> langsung Dipinjam
+                $status = 'Dipinjam';
+            }
 
             $pinjam = Pinjam::create([
                 'id_peminjam' => $request->id_peminjam,
@@ -359,16 +375,26 @@ class PinjamController extends Controller
 
             // Simpan detail peminjaman DAN kurangi stok
             foreach ($request->barang as $item) {
+                // Tentukan kategori untuk detail
+                $kategoriDetail = $item['kategori'];
+
+                // Jika user dan kategori Minta, ubah ke "Konfirmasi Minta"
+                if (!$isAdmin && $item['kategori'] === 'Minta') {
+                    $kategoriDetail = 'Konfirmasi Minta';
+                }
+
                 // Simpan detail
                 Detail::create([
                     'id_pinjam' => $pinjam->id,
                     'id_barang' => $item['id_barang'],
                     'qty' => $item['qty'],
-                    'kategori' => $item['kategori']
+                    'kategori' => $kategoriDetail
                 ]);
 
-                // Kurangi stok HANYA jika admin (status langsung Dipinjam)
-                if (session('role') === 'admin') {
+                // Kurangi stok hanya jika:
+                // 1. Admin (apapun kategorinya)
+                // 2. Atau kategori Pinjam yang sudah dikonfirmasi
+                if ($isAdmin) {
                     $barang = Barang::find($item['id_barang']);
                     $barang->stok -= $item['qty'];
                     $barang->save();
@@ -434,6 +460,45 @@ class PinjamController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal konfirmasi: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Konfirmasi permintaan barang (Minta)
+     */
+    public function konfirmasiPermintaan($id)
+    {
+        // Cek role admin
+        if (session('role') !== 'admin') {
+            return back()->with('error', 'Unauthorized');
+        }
+
+        $pinjam = Pinjam::with('detailPeminjaman')->findOrFail($id);
+
+        DB::beginTransaction();
+        try {
+            // Update detail yang kategorinya "Konfirmasi Minta" menjadi "Minta"
+            foreach ($pinjam->detailPeminjaman as $detail) {
+                if ($detail->kategori === 'Konfirmasi Minta') {
+                    // Update kategori
+                    DB::table('detail_pinjam')
+                        ->where('id_pinjam', $detail->id_pinjam)
+                        ->update(['kategori' => 'Minta']);
+
+                    // Kurangi stok barang
+                    $barang = Barang::find($detail->id_barang);
+                    if ($barang) {
+                        $barang->stok -= $detail->qty;
+                        $barang->save();
+                    }
+                }
+            }
+
+            DB::commit();
+            return back()->with('success', 'Permintaan barang berhasil dikonfirmasi');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal konfirmasi permintaan: ' . $e->getMessage());
         }
     }
 }

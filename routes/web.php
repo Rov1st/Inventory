@@ -26,6 +26,8 @@ Route::middleware('role:admin')->group(function () {
         ->name('pinjam.filter');
     Route::post('/pinjam/konfirmasi/{id}', [PinjamController::class, 'konfirmasi'])
         ->name('pinjam.konfirmasi');
+    Route::post('/pinjam/konfirmasi-permintaan/{id}', [PinjamController::class, 'konfirmasiPermintaan'])
+        ->name('pinjam.konfirmasi-permintaan');
 
     Route::post('/barang-hilang', [PinjamController::class, 'hilang'])->name('barang-hilang');
     Route::post('/barang-hilang/selesai', [PinjamController::class, 'selesaiBarangHilang'])
