@@ -5,8 +5,10 @@ use App\Http\Controllers\KaryawanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\JenisBarangController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Response;
+
 
 Route::middleware('role:admin')->group(function () {
     // Route::get('/tampil-laporan', [LaporanController::class, 'index']);
@@ -18,6 +20,11 @@ Route::middleware('role:admin')->group(function () {
     Route::put('/barang/{id}', [BarangController::class, 'update'])->name('barang.update');
     Route::delete('/barang/{id}', [BarangController::class, 'destroy'])->name('barang.destroy');
 
+    // In routes/web.php
+    Route::post('/jenis-barang', [JenisBarangController::class, 'store'])->name('jenis.store');
+    Route::put('/jenis-barang/{id}', [JenisBarangController::class, 'update'])->name('jenis.update');
+    Route::delete('/jenis-barang/{id}', [JenisBarangController::class, 'destroy'])->name('jenis.destroy');
+
     Route::get('/status', [PinjamController::class, 'index'])
         ->name('status_pinjam.index');
     Route::post('/pinjam/{id}/kembalikan', [PinjamController::class, 'kembalikan'])
@@ -28,6 +35,7 @@ Route::middleware('role:admin')->group(function () {
         ->name('pinjam.konfirmasi');
     Route::post('/pinjam/konfirmasi-permintaan/{id}', [PinjamController::class, 'konfirmasiPermintaan'])
         ->name('pinjam.konfirmasi-permintaan');
+
 
     Route::post('/barang-hilang', [PinjamController::class, 'hilang'])->name('barang-hilang');
     Route::post('/barang-hilang/selesai', [PinjamController::class, 'selesaiBarangHilang'])
@@ -51,9 +59,15 @@ Route::middleware('role:admin,user')->group(function () {
     // Route::get('/dashboard', fn() => view('dashboard'));
     Route::get('/barang', [BarangController::class, 'index'])->name('barang.index');
 
+    Route::get('/status-user', [PinjamController::class, 'indexUser'])
+        ->name('status_pinjam.index_user');
+
     Route::get('/form', [PinjamController::class, 'create'])->name('form.index');
     Route::post('/form', [PinjamController::class, 'store'])->name('form.store');
     Route::post('/user/change-password', [KaryawanController::class, 'changePassword'])->name('user.change-password');
+
+    Route::get('barang/notifications/user/check', [BarangController::class, 'checkNotificationsUser'])->name('barang.notifications.user.check');
+    Route::post('barang/notifications/user/read/{idPinjam}', [BarangController::class, 'markNotificationRead'])->name('barang.notifications.read');
 });
 
 Route::get('barang/notifications/check', [BarangController::class, 'checkNotifications'])->name('barang.notifications.check');

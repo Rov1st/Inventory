@@ -112,6 +112,7 @@
 
         </div><br>
 
+
         <!-- Modal for chart selection -->
         <div id="downloadModal"
             style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
@@ -433,7 +434,7 @@
                 loadChartData(startMonthValue, endMonthValue);
             }
 
-            // Download functionality
+            // Download functionality with white background
             const modal = document.getElementById('downloadModal');
             const downloadBtn = document.getElementById('downloadBtn');
             const closeModalBtn = document.getElementById('closeModal');
@@ -457,7 +458,23 @@
             });
 
             function downloadChart(chart, filename) {
-                const url = chart.toBase64Image();
+                // Create a temporary canvas with white background
+                const sourceCanvas = chart.canvas;
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = sourceCanvas.width;
+                tempCanvas.height = sourceCanvas.height;
+
+                const ctx = tempCanvas.getContext('2d');
+
+                // Fill with white background
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+                // Draw the chart on top
+                ctx.drawImage(sourceCanvas, 0, 0);
+
+                // Convert to image and download
+                const url = tempCanvas.toDataURL('image/png');
                 const link = document.createElement('a');
                 link.download = filename;
                 link.href = url;

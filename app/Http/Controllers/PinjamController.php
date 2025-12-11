@@ -10,13 +10,149 @@ use App\Models\BarangHilang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 
 class PinjamController extends Controller
 {
+    /**
+     * Server-Sent Events endpoint for real-time updates
+     */
+    public function streamUpdates(Request $request)
+    {
+        return response()->stream(function () {
+            set_time_limit(0);
+
+            // Get initial state
+            $lastId = Pinjam::max('id') ?? 0;
+            $lastUpdateTime = now()->subSeconds(10);
+
+            // Send initial connection message
+            echo "data: " . json_encode(['type' => 'connected', 'message' => 'Connected to real-time stream', 'last_id' => $lastId]) . "\n\n";
+            if (ob_get_level() > 0) {
+                ob_end_flush();
+            }
+            flush();
+
+            // Keep connection alive and check for updates
+            while (true) {
+                // Check if connection is still alive
+                if (connection_aborted()) {
+                    break;
+                }
+
+                // Get new transactions since last check
+                $newTransactions = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
+                    ->where('id', '>', $lastId)
+                    ->orderBy('id', 'asc')
+                    ->get();
+
+                if ($newTransactions->isNotEmpty()) {
+                    foreach ($newTransactions as $transaction) {
+                        $data = $this->formatTransaction($transaction);
+
+                        echo "data: " . json_encode([
+                            'type' => 'new_transaction',
+                            'data' => $data
+                        ]) . "\n\n";
+
+                        flush();
+
+                        $lastId = $transaction->id;
+                    }
+                }
+
+                // Check for updates to existing transactions (more recent approach)
+                $updatedTransactions = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
+                    ->where('updated_at', '>', $lastUpdateTime)
+                    ->orderBy('updated_at', 'asc')
+                    ->get();
+
+                if ($updatedTransactions->isNotEmpty()) {
+                    foreach ($updatedTransactions as $transaction) {
+                        $data = $this->formatTransaction($transaction);
+
+                        echo "data: " . json_encode([
+                            'type' => 'update_transaction',
+                            'data' => $data
+                        ]) . "\n\n";
+
+                        flush();
+                    }
+
+                    $lastUpdateTime = $updatedTransactions->last()->updated_at;
+                }
+
+                // Send heartbeat to keep connection alive
+                echo ": heartbeat\n\n";
+                flush();
+
+                // Sleep for 1 second before next check
+                sleep(1);
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+            'Connection' => 'keep-alive',
+        ]);
+    }
+
+    /**
+     * Format transaction data for real-time streaming
+     */
+    private function formatTransaction($transaction)
+    {
+        $barangPinjam = $transaction->detailPeminjaman->where('kategori', 'Pinjam');
+        $barangMinta = $transaction->detailPeminjaman->whereIn('kategori', ['Minta', 'Konfirmasi Minta']);
+
+        $deadline = \Carbon\Carbon::parse($transaction->tgl_pinjam)->addDays(7);
+        $isLate = now()->gt($deadline);
+
+        $statusClass = match ($transaction->status) {
+            'Menunggu Konfirmasi' => 'menunggu',
+            'Dikembalikan' => 'dikembalikan',
+            default => $isLate ? 'terlambat' : 'dipinjam'
+        };
+
+        $data = [
+            'id' => $transaction->id,
+            'nama' => $transaction->karyawan->nama_karyawan ?? '-',
+            'tgl_pinjam' => $transaction->tgl_pinjam,
+            'tgl_kembali' => $transaction->tgl_kembali ?? '-',
+            'status' => $transaction->status,
+            'status_class' => $statusClass,
+            'is_late' => $isLate,
+            'updated_at' => $transaction->updated_at->toIso8601String()
+        ];
+
+        // Add peminjaman data
+        if ($barangPinjam->count() > 0) {
+            $data['peminjaman'] = [
+                'barang' => $barangPinjam->map(fn($d) => [
+                    'nama' => $d->barang->nama_barang,
+                    'qty' => $d->qty,
+                    'id' => $d->id_barang
+                ])->values()->toArray()
+            ];
+        }
+
+        // Add permintaan data
+        if ($barangMinta->count() > 0) {
+            $data['permintaan'] = $barangMinta->map(fn($d) => [
+                'barang' => $d->barang->nama_barang,
+                'qty' => $d->qty,
+                'kategori' => $d->kategori
+            ])->values()->toArray();
+        }
+
+        return $data;
+    }
+
+    // ... (rest of your existing methods stay the same - selesaiBarangHilang, index, kembalikan, etc.)
+
     public function selesaiBarangHilang(Request $request)
     {
-        // Validasi input
         $validator = Validator::make($request->all(), [
             'id_pinjam' => 'required|integer|exists:pinjam,id',
             'id_barang' => 'required|integer|exists:barang,id',
@@ -34,28 +170,24 @@ class PinjamController extends Controller
             $idBarang = $request->id_barang;
             $jumlahHilang = $request->jumlah;
 
-            // 1. Cek apakah ada detail dengan kategori "Pinjam" untuk barang yang sama
             $detailPinjam = Detail::where('id_pinjam', $idPinjam)
                 ->where('id_barang', $idBarang)
                 ->where('kategori', 'Pinjam')
                 ->first();
 
             if ($detailPinjam) {
-                // Jika ada detail "Pinjam" → merge (tambah qty)
                 DB::table('detail_pinjam')
                     ->where('id_pinjam', $idPinjam)
                     ->where('id_barang', $idBarang)
                     ->where('kategori', 'Pinjam')
                     ->update(['qty' => $detailPinjam->qty + $jumlahHilang]);
 
-                // Hapus detail "Hilang"
                 DB::table('detail_pinjam')
                     ->where('id_pinjam', $idPinjam)
                     ->where('id_barang', $idBarang)
                     ->where('kategori', 'Hilang')
                     ->delete();
             } else {
-                // Jika tidak ada detail "Pinjam" → ubah kategori "Hilang" menjadi "Pinjam"
                 DB::table('detail_pinjam')
                     ->where('id_pinjam', $idPinjam)
                     ->where('id_barang', $idBarang)
@@ -63,32 +195,30 @@ class PinjamController extends Controller
                     ->update(['kategori' => 'Pinjam']);
             }
 
-            // 2. Tambah stok barang
             $barang = Barang::find($idBarang);
             if ($barang) {
                 $barang->stok += $jumlahHilang;
                 $barang->save();
             }
 
-            // 3. Update status di tabel barang_hilang
             DB::table('barang_hilang')
                 ->where('id_pinjam', $idPinjam)
                 ->where('id_barang', $idBarang)
                 ->update(['status' => 'Selesai']);
+
+            // Touch updated_at to trigger SSE
+            $pinjam = Pinjam::find($idPinjam);
+            $pinjam->touch();
 
             DB::commit();
 
             return back()->with('success', 'Barang hilang berhasil dikembalikan dan stok telah diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
-
             return back()->with('error', 'Gagal menyelesaikan barang hilang: ' . $e->getMessage());
         }
     }
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
         $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])->orderBy('id', 'desc')->get();
@@ -99,25 +229,39 @@ class PinjamController extends Controller
 
         return view('status_pinjam.index', compact('items', 'hilang'));
     }
+    public function indexUser()
+    {
+        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
+            ->whereHas('karyawan', function ($q) {
+                $q->where('id_krywn', session('id_krywn'));
+            })
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $hilang = BarangHilang::with(['karyawan', 'barang'])
+            ->whereHas('karyawan', function ($q) {
+                $q->where('id_krywn', session('id_krywn'));
+            })
+            ->orderBy('id_pinjam', 'desc')
+            ->where('status', 'Belum')
+            ->get();
+
+        return view('status_pinjam.index_user', compact('items', 'hilang'));
+    }
 
     public function kembalikan($id)
     {
         $pinjam = Pinjam::with('detailPeminjaman')->findOrFail($id);
 
-        // Gunakan transaction untuk keamanan
         DB::beginTransaction();
 
         try {
-            // Update status peminjaman
             $pinjam->update([
                 'status' => 'Dikembalikan',
                 'tgl_kembali' => now(),
             ]);
 
-            // Kembalikan stok untuk setiap barang yang kategorinya "Pinjam"
             foreach ($pinjam->detailPeminjaman as $detail) {
-                // Hanya kembalikan stok jika kategori "Pinjam"
-                // Jika kategori "Minta", tidak perlu dikembalikan
                 if ($detail->kategori === 'Pinjam') {
                     $barang = Barang::find($detail->id_barang);
                     if ($barang) {
@@ -132,7 +276,6 @@ class PinjamController extends Controller
             return back()->with('success', 'Barang berhasil dikembalikan dan stok telah diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
-
             return back()->with('error', 'Gagal mengembalikan barang: ' . $e->getMessage());
         }
     }
@@ -141,7 +284,6 @@ class PinjamController extends Controller
     {
         Log::info('Request data:', $request->all());
 
-        // Validasi input
         $validator = Validator::make($request->all(), [
             'id_pinjam' => 'required|integer|exists:pinjam,id',
             'id_peminjam' => 'required|integer|exists:Karyawan,id_krywn',
@@ -159,7 +301,6 @@ class PinjamController extends Controller
             ], 422);
         }
 
-        // Cek duplikasi barang
         $barangIds = array_column($request->barang, 'id_barang');
         if (count($barangIds) !== count(array_unique($barangIds))) {
             return response()->json([
@@ -175,7 +316,6 @@ class PinjamController extends Controller
                 $idBarang = $item['id_barang'];
                 $jumlahHilang = $item['jumlah'];
 
-                // 1. Cari detail peminjaman yang asli
                 $detailAsli = Detail::where('id_pinjam', $request->id_pinjam)
                     ->where('id_barang', $idBarang)
                     ->where('kategori', 'Pinjam')
@@ -185,21 +325,17 @@ class PinjamController extends Controller
                     throw new \Exception("Detail peminjaman tidak ditemukan untuk barang ID: {$idBarang}");
                 }
 
-                // Validasi jumlah hilang tidak melebihi jumlah dipinjam
                 if ($jumlahHilang > $detailAsli->qty) {
                     throw new \Exception("Jumlah hilang ({$jumlahHilang}) tidak boleh melebihi jumlah dipinjam ({$detailAsli->qty})");
                 }
 
-                // 2. Update qty di detail asli
                 if ($detailAsli->qty > $jumlahHilang) {
-                    // Jika masih ada sisa, kurangi qty
                     DB::table('detail_pinjam')
                         ->where('id_pinjam', $request->id_pinjam)
                         ->where('id_barang', $idBarang)
                         ->where('kategori', 'Pinjam')
                         ->update(['qty' => $detailAsli->qty - $jumlahHilang]);
                 } else {
-                    // Jika semua hilang, hapus detail asli
                     DB::table('detail_pinjam')
                         ->where('id_pinjam', $request->id_pinjam)
                         ->where('id_barang', $idBarang)
@@ -207,7 +343,6 @@ class PinjamController extends Controller
                         ->delete();
                 }
 
-                // 3. Buat detail baru dengan kategori "Hilang"
                 Detail::create([
                     'id_pinjam' => $request->id_pinjam,
                     'id_barang' => $idBarang,
@@ -215,7 +350,6 @@ class PinjamController extends Controller
                     'kategori' => 'Hilang'
                 ]);
 
-                // 4. Simpan ke tabel barang_hilang (dengan id_pinjam)
                 BarangHilang::create([
                     'id_pinjam' => $request->id_pinjam,
                     'id_peminjam' => $request->id_peminjam,
@@ -225,14 +359,12 @@ class PinjamController extends Controller
                 ]);
             }
 
-            // 5. Update status peminjaman menjadi "Dikembalikan"
             $pinjam = Pinjam::find($request->id_pinjam);
             $pinjam->update([
                 'status' => 'Dikembalikan',
                 'tgl_kembali' => now()
             ]);
 
-            // 6. Kembalikan stok barang yang tidak hilang (qty yang tersisa di detail asli)
             $detailsKembali = Detail::where('id_pinjam', $request->id_pinjam)
                 ->where('kategori', 'Pinjam')
                 ->where('qty', '>', 0)
@@ -272,9 +404,6 @@ class PinjamController extends Controller
         return view('kehilangan.index', compact('barangHilang'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         $barang = Barang::all();
@@ -282,12 +411,8 @@ class PinjamController extends Controller
         return view('form.index', compact('barang', 'karyawan'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        // Validasi input
         $validator = Validator::make($request->all(), [
             'id_peminjam' => 'required|integer',
             'tgl_pinjam' => 'required|date',
@@ -306,7 +431,6 @@ class PinjamController extends Controller
             ], 422);
         }
 
-        // Cek duplikasi barang
         $barangIds = array_column($request->barang, 'id_barang');
         $uniqueBarangIds = array_unique($barangIds);
 
@@ -317,7 +441,6 @@ class PinjamController extends Controller
             ], 422);
         }
 
-        // Cek stok barang
         $stokTidakCukup = [];
         foreach ($request->barang as $item) {
             $barang = Barang::find($item['id_barang']);
@@ -338,31 +461,24 @@ class PinjamController extends Controller
             ], 422);
         }
 
-        // Gunakan database transaction untuk keamanan data
         DB::beginTransaction();
 
         try {
             $isAdmin = session('role') === 'admin';
 
-            // Cek apakah semua barang adalah permintaan (Minta)
-            $semuaMinta = collect($request->barang)->every(function($item) {
+            $semuaMinta = collect($request->barang)->every(function ($item) {
                 return $item['kategori'] === 'Minta';
             });
 
-            // Cek apakah ada barang pinjam
-            $adaPinjam = collect($request->barang)->contains(function($item) {
+            $adaPinjam = collect($request->barang)->contains(function ($item) {
                 return $item['kategori'] === 'Pinjam';
             });
 
-            // Tentukan status berdasarkan kondisi
             if ($semuaMinta && !$isAdmin) {
-                // User hanya minta barang tanpa pinjam -> langsung Dikembalikan
                 $status = 'Dikembalikan';
             } elseif ($adaPinjam && !$isAdmin) {
-                // User pinjam barang (bisa mixed dengan minta) -> Menunggu Konfirmasi
                 $status = 'Menunggu Konfirmasi';
             } else {
-                // Admin -> langsung Dipinjam
                 $status = 'Dipinjam';
             }
 
@@ -373,17 +489,13 @@ class PinjamController extends Controller
                 'keterangan' => $request->keterangan
             ]);
 
-            // Simpan detail peminjaman DAN kurangi stok
             foreach ($request->barang as $item) {
-                // Tentukan kategori untuk detail
                 $kategoriDetail = $item['kategori'];
 
-                // Jika user dan kategori Minta, ubah ke "Konfirmasi Minta"
                 if (!$isAdmin && $item['kategori'] === 'Minta') {
                     $kategoriDetail = 'Konfirmasi Minta';
                 }
 
-                // Simpan detail
                 Detail::create([
                     'id_pinjam' => $pinjam->id,
                     'id_barang' => $item['id_barang'],
@@ -391,9 +503,6 @@ class PinjamController extends Controller
                     'kategori' => $kategoriDetail
                 ]);
 
-                // Kurangi stok hanya jika:
-                // 1. Admin (apapun kategorinya)
-                // 2. Atau kategori Pinjam yang sudah dikonfirmasi
                 if ($isAdmin) {
                     $barang = Barang::find($item['id_barang']);
                     $barang->stok -= $item['qty'];
@@ -427,26 +536,22 @@ class PinjamController extends Controller
 
     public function konfirmasi($id)
     {
-        // Cek role admin
         if (session('role') !== 'admin') {
             return back()->with('error', 'Unauthorized');
         }
 
         $pinjam = Pinjam::with('detailPeminjaman')->findOrFail($id);
 
-        // Validasi status
         if ($pinjam->status !== 'Menunggu Konfirmasi') {
             return back()->with('error', 'Peminjaman ini sudah dikonfirmasi');
         }
 
         DB::beginTransaction();
         try {
-            // Update status menjadi Dipinjam
             $pinjam->update([
                 'status' => 'Dipinjam'
             ]);
 
-            // Kurangi stok barang
             foreach ($pinjam->detailPeminjaman as $detail) {
                 $barang = Barang::find($detail->id_barang);
                 if ($barang) {
@@ -456,6 +561,15 @@ class PinjamController extends Controller
             }
 
             DB::commit();
+
+            // Buat notifikasi untuk user
+            \App\Models\Notifikasi::create([
+                'id_pinjam' => $pinjam->id,
+                'id_peminjam' => $pinjam->id_peminjam,
+                'kategori' => 'Peminjaman Dikonfirmasi',
+                'is_read' => 0
+            ]);
+
             return back()->with('success', 'Peminjaman berhasil dikonfirmasi');
         } catch (\Exception $e) {
             DB::rollBack();
@@ -463,12 +577,8 @@ class PinjamController extends Controller
         }
     }
 
-    /**
-     * Konfirmasi permintaan barang (Minta)
-     */
     public function konfirmasiPermintaan($id)
     {
-        // Cek role admin
         if (session('role') !== 'admin') {
             return back()->with('error', 'Unauthorized');
         }
@@ -477,15 +587,12 @@ class PinjamController extends Controller
 
         DB::beginTransaction();
         try {
-            // Update detail yang kategorinya "Konfirmasi Minta" menjadi "Minta"
             foreach ($pinjam->detailPeminjaman as $detail) {
                 if ($detail->kategori === 'Konfirmasi Minta') {
-                    // Update kategori
                     DB::table('detail_pinjam')
                         ->where('id_pinjam', $detail->id_pinjam)
                         ->update(['kategori' => 'Minta']);
 
-                    // Kurangi stok barang
                     $barang = Barang::find($detail->id_barang);
                     if ($barang) {
                         $barang->stok -= $detail->qty;
@@ -494,7 +601,19 @@ class PinjamController extends Controller
                 }
             }
 
+            // Touch updated_at to trigger SSE
+            $pinjam->touch();
+
             DB::commit();
+
+            // Buat notifikasi untuk user
+            \App\Models\Notifikasi::create([
+                'id_pinjam' => $pinjam->id,
+                'id_peminjam' => $pinjam->id_peminjam,
+                'kategori' => 'Permintaan Dikonfirmasi',
+                'is_read' => 0
+            ]);
+
             return back()->with('success', 'Permintaan barang berhasil dikonfirmasi');
         } catch (\Exception $e) {
             DB::rollBack();

@@ -15,6 +15,7 @@ class Barang extends Model
         'stok',
         'min_stok',
         'status',
+        'jns_barang',
         'keterangan',
         'kategori',
         'gambar'

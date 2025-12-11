@@ -28,7 +28,10 @@ class BarangController extends Controller
                 return $b;
             });
 
-        return view('barang.index', compact('barangList'));
+        // FIXED: Load jenisBarang BEFORE returning the view
+        $jenisBarang = \App\Models\JenisBarang::orderBy('nama', 'asc')->get();
+
+        return view('barang.index', compact('barangList', 'jenisBarang'));
     }
 
     public function store(Request $request)
@@ -39,6 +42,7 @@ class BarangController extends Controller
             'min_stok' => 'required|integer|min:0',
             'gambar' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'kategori' => 'nullable|string',
+            'jns_barang' => 'required|string',
             'keterangan' => 'nullable|string',
         ], [
             'nama_barang.required' => 'Nama barang wajib diisi.',
@@ -47,6 +51,7 @@ class BarangController extends Controller
             'stok.min' => 'Stok tidak boleh kurang dari 0.',
             'min_stok.required' => 'Min stok wajib diisi.',
             'min_stok.min' => 'Min stok tidak boleh kurang dari 0.',
+            'jns_barang.required' => 'Jenis barang wajib dipilih.',
             'gambar.image' => 'File harus berupa gambar.',
             'gambar.mimes' => 'Format gambar harus PNG, JPG, JPEG, atau WebP.',
             'gambar.max' => 'Ukuran gambar maksimal 2MB.'
@@ -73,6 +78,7 @@ class BarangController extends Controller
             'gambar' => $gambarPath,
             'keterangan' => $request->keterangan,
             'kategori' => $request->kategori,
+            'jns_barang' => $request->jns_barang,
             'status' => $status
         ]);
 
@@ -94,6 +100,7 @@ class BarangController extends Controller
             'gambar'      => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'keterangan'   => 'nullable|string',
             'kategori' => 'nullable|string',
+            'jns_barang' => 'nullable|string',
         ], [
             'gambar.image' => 'File harus berupa gambar.',
             'gambar.mimes' => 'Format gambar harus PNG, JPG, JPEG, atau WebP.',
@@ -132,7 +139,15 @@ class BarangController extends Controller
 
     public function destroy($id)
     {
-        Barang::findOrFail($id)->delete();
+        $barang = Barang::findOrFail($id);
+
+        // Hapus gambar jika ada
+        if ($barang->gambar && Storage::exists('public/' . $barang->gambar)) {
+            Storage::delete('public/' . $barang->gambar);
+        }
+
+        $barang->delete();
+
         return back()->with('deleted', 'Barang berhasil dihapus.');
     }
 
@@ -142,15 +157,9 @@ class BarangController extends Controller
      * Endpoint untuk mengecek barang yang hampir habis atau habis
      * Dipanggil via AJAX setiap beberapa detik
      */
-    // ========== NOTIFIKASI ENDPOINTS ==========
-
-    /**
-     * Endpoint untuk mengecek barang yang hampir habis atau habis
-     * Dipanggil via AJAX setiap beberapa detik
-     */
     public function checkNotifications(Request $request)
     {
-        // Barang kritis
+        // Barang kritis (existing)
         $barangKritis = Barang::whereIn('status', ['Hampir Habis', 'Habis'])
             ->orderBy('updated_at', 'desc')
             ->get()
@@ -167,7 +176,7 @@ class BarangController extends Controller
                 ];
             });
 
-        // Peminjaman menunggu konfirmasi
+        // Peminjaman menunggu konfirmasi (existing)
         $peminjamanMenunggu = \App\Models\Pinjam::with('karyawan')
             ->where('status', 'Menunggu Konfirmasi')
             ->orderBy('created_at', 'desc')
@@ -184,9 +193,49 @@ class BarangController extends Controller
                 ];
             });
 
-        // Gabungkan dan urutkan berdasarkan timestamp (terbaru di akhir)
-        $allNotifications = $barangKritis->concat($peminjamanMenunggu)
-            ->sortBy('timestamp')
+        // ========== PERMINTAAN BARANG MENUNGGU KONFIRMASI (BARU) ==========
+        $permintaanMenunggu = \App\Models\Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
+            ->where('status', 'Dikembalikan')
+            ->whereHas('detailPeminjaman', function ($query) {
+                $query->where('kategori', 'Konfirmasi Minta');
+            })
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->flatMap(function ($pinjam) {
+                return $pinjam->detailPeminjaman
+                    ->where('kategori', 'Konfirmasi Minta')
+                    ->map(function ($detail) use ($pinjam) {
+                        return [
+                            'type' => 'permintaan',
+                            'id' => $detail->id,
+                            'id_pinjam' => $pinjam->id,
+                            'nama_peminjam' => $pinjam->karyawan->nama_karyawan ?? 'Unknown',
+                            'nama_barang' => $detail->barang->nama_barang ?? 'Unknown',
+                            'qty' => $detail->qty,
+                            'status' => 'Konfirmasi Minta',
+                            'updated_at' => $pinjam->created_at->diffForHumans(),
+                            'timestamp' => $pinjam->created_at->timestamp
+                        ];
+                    });
+            });
+
+        // Gabungkan semua notifikasi dan urutkan
+        $allNotifications = $barangKritis->map(function ($item) {
+            $item['priority'] = 1;
+            return $item;
+        })
+            ->concat($peminjamanMenunggu->map(function ($item) {
+                $item['priority'] = 2;
+                return $item;
+            }))
+            ->concat($permintaanMenunggu->map(function ($item) {
+                $item['priority'] = 3;
+                return $item;
+            }))
+            ->sortBy([
+                ['priority', 'asc'],
+                ['timestamp', 'desc']
+            ])
             ->values();
 
         return response()->json([
@@ -194,5 +243,47 @@ class BarangController extends Controller
             'count' => $allNotifications->count(),
             'notifications' => $allNotifications
         ]);
+    }
+
+    // Notifikasi User
+    public function checkNotificationsUser(Request $request)
+    {
+        $idUser = session('id_krywn');
+
+        $notifications = \App\Models\Notifikasi::with(['peminjaman.detailPeminjaman.barang'])
+            ->where('id_peminjam', $idUser)
+            ->where('is_read', 0)
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($notif) {
+                return [
+                    'id' => $notif->id,
+                    'type' => 'user_notif',
+                    'kategori' => $notif->kategori,
+                    'id_pinjam' => $notif->id_pinjam,
+                    'updated_at' => $notif->created_at->diffForHumans(),
+                    'timestamp' => $notif->created_at->timestamp
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'count' => $notifications->count(),
+            'notifications' => $notifications
+        ]);
+    }
+
+    // Mark notification as read
+    public function markNotificationRead($idPinjam)
+    {
+        $updated = \App\Models\Notifikasi::where('id_pinjam', $idPinjam)
+            ->where('id_peminjam', session('id_krywn'))
+            ->where('is_read', 0)
+            ->update(['is_read' => 1]);
+
+        if ($updated) {
+            return response()->json(['success' => true]);
+        }
+        return response()->json(['success' => false], 404);
     }
 }

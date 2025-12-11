@@ -7,6 +7,11 @@
             color: #084298;
         }
 
+        .status-permintaan {
+            background-color: #e0f2fe;
+            color: #075985;
+        }
+
         .notification-bell {
             position: relative;
             cursor: pointer;
@@ -389,7 +394,7 @@
 
     <div class="flex items-center" style="gap: 0;">
 
-        @if (session('role') === 'admin')
+        {{-- @if (session('role') === 'admin') --}}
         {{-- Notification Bell --}}
         <div class="notification-bell" id="notificationBell">
             <i class="bi bi-bell-fill"></i>
@@ -408,7 +413,7 @@
                 </div>
             </div>
         </div>
-        @endif
+        {{-- @endif --}}
 
         {{-- User Dropdown --}}
         <div class="user-dropdown">
@@ -504,73 +509,83 @@
 </div>
 
 @if (session('role') === 'admin')
-{{-- Script untuk Notifikasi Real-time --}}
-<script>
-    // ========== DECLARE AUDIO GLOBALLY ==========
-    let notificationSound;
-    let audioUnlocked = false;
-    let previousCount = 0;
-    let displayedNotifications = new Set(); // Track notifikasi yang sudah ditampilkan
+    {{-- Script untuk Notifikasi Real-time --}}
+    <script>
+        // ========== DECLARE AUDIO GLOBALLY ==========
+        let notificationSound;
+        let audioUnlocked = false;
+        let previousCount = 0; // ← HAPUS displayedNotifications
 
-    // Initialize audio
-    if (typeof Audio !== 'undefined') {
-        notificationSound = new Audio();
-
-        // Try MP3 first, fallback to OGG
-        if (notificationSound.canPlayType('audio/mpeg')) {
-            notificationSound.src = '/sounds/notification.mp3';
-        } else if (notificationSound.canPlayType('audio/ogg')) {
-            notificationSound.src = '/sounds/notification.ogg';
+        // Initialize audio
+        if (typeof Audio !== 'undefined') {
+            notificationSound = new Audio('/sounds/notification.mp3');
+            notificationSound.volume = 0.5;
         }
 
-        notificationSound.volume = 0.5;
-    }
-
-    // ========== UNLOCK AUDIO AUTOPLAY ==========
-    function unlockAudio() {
-        if (!audioUnlocked && notificationSound) {
-            notificationSound.play().then(() => {
-                notificationSound.pause();
-                notificationSound.currentTime = 0;
-                audioUnlocked = true;
-                console.log('Audio unlocked');
-            }).catch(e => console.log('Audio unlock failed:', e));
-        }
-    }
-
-    // Unlock saat user klik anywhere pertama kali
-    document.addEventListener('click', unlockAudio, { once: true });
-    document.addEventListener('touchstart', unlockAudio, { once: true });
-
-    // ========== PLAY SOUND FUNCTION ==========
-    function playNotificationSound() {
-        if (!notificationSound) {
-            console.log('Audio not initialized');
-            return;
+        // ========== UNLOCK AUDIO ==========
+        function unlockAudio() {
+            if (!audioUnlocked && notificationSound) {
+                notificationSound.play().then(() => {
+                    notificationSound.pause();
+                    notificationSound.currentTime = 0;
+                    audioUnlocked = true;
+                    console.log('✅ Audio unlocked');
+                }).catch(e => console.log('❌ Audio unlock failed:', e));
+            }
         }
 
-        notificationSound.currentTime = 0;
-        notificationSound.play()
-            .then(() => console.log('Sound played successfully'))
-            .catch(error => {
-                console.log('Audio playback failed:', error);
-            });
-    }
+        document.addEventListener('click', unlockAudio, { once: true });
+        document.addEventListener('touchstart', unlockAudio, { once: true });
 
-    // ========== REQUEST NOTIFICATION PERMISSION ==========
-    function requestNotificationPermission() {
-        if ('Notification' in window && Notification.permission === 'default') {
-            Notification.requestPermission().then(permission => {
-                console.log('Notification permission:', permission);
-            });
+        // ========== PLAY SOUND ==========
+        function playNotificationSound() {
+            if (!notificationSound) return;
+            notificationSound.currentTime = 0;
+            notificationSound.play()
+                .then(() => console.log('🔊 Sound played'))
+                .catch(e => console.log('❌ Sound failed:', e));
         }
-    }
 
-    // ========== SHOW BROWSER NOTIFICATION ==========
-    function showBrowserNotification(notification) {
-        if (!notification) return;
+        // ========== REQUEST PERMISSION (IMPROVED) ==========
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                console.log('❌ Browser tidak support notifications');
+                return;
+            }
 
-        if ('Notification' in window && Notification.permission === 'granted') {
+            if (Notification.permission === 'granted') {
+                console.log('✅ Notification permission: granted');
+                return;
+            }
+
+            if (Notification.permission !== 'denied') {
+                const permission = await Notification.requestPermission();
+                console.log('🔔 Notification permission:', permission);
+
+                if (permission === 'denied') {
+                    alert('⚠️ Notifikasi diblokir! Aktifkan di pengaturan browser untuk menerima notifikasi.');
+                }
+            } else {
+                console.log('❌ Notification permission: denied');
+            }
+        }
+
+        // ========== SHOW BROWSER NOTIFICATION ==========
+        function showBrowserNotification(notification) {
+            if (!notification) return;
+
+            console.log('📢 Attempting to show notification:', notification.type);
+
+            if (!('Notification' in window)) {
+                console.log('❌ Notifications not supported');
+                return;
+            }
+
+            if (Notification.permission !== 'granted') {
+                console.log('❌ Permission not granted:', Notification.permission);
+                return;
+            }
+
             let title, body, icon;
 
             if (notification.type === 'stok') {
@@ -581,167 +596,399 @@
                 title = '🔔 Peminjaman Baru';
                 body = `${notification.nama_peminjam} mengajukan peminjaman`;
                 icon = '/logo.png';
-            } 
+            } else if (notification.type === 'permintaan') {
+                title = '📦 Permintaan Barang Baru';
+                body = `${notification.nama_peminjam} meminta ${notification.nama_barang} (${notification.qty})`;
+                icon = '/logo.png';
+            }
 
-            const notif = new Notification(title, {
-                body: body,
-                icon: icon,
-                badge: icon,
-                tag: 'inventory-notification-' + notification.type + '-' + notification.id,
-                requireInteraction: false,
-                silent: true
+            try {
+                const notif = new Notification(title, {
+                    body: body,
+                    icon: icon,
+                    badge: icon,
+                    tag: 'inv-' + notification.type + '-' + notification.id,
+                    requireInteraction: false,
+                    silent: true
+                });
+
+                console.log('✅ Notification created:', title);
+
+                notif.onclick = function () {
+                    window.focus();
+                    if (notification.type === 'stok') {
+                        window.location.href = '/barang';
+                    } else {
+                        window.location.href = '/status';
+                    }
+                    notif.close();
+                };
+
+                setTimeout(() => notif.close(), 8000);
+            } catch (error) {
+                console.error('❌ Notification error:', error);
+            }
+        }
+
+        // ========== MAIN LOGIC ==========
+        document.addEventListener('DOMContentLoaded', function () {
+            const bell = document.getElementById('notificationBell');
+            const badge = document.getElementById('notificationBadge');
+            const dropdown = document.getElementById('notificationDropdown');
+            const notificationList = document.getElementById('notificationList');
+
+            let isDropdownOpen = false;
+
+            // Request permission on load
+            requestNotificationPermission();
+
+            bell.addEventListener('click', function (e) {
+                e.stopPropagation();
+                isDropdownOpen = !isDropdownOpen;
+                dropdown.classList.toggle('show', isDropdownOpen);
+
+                if (isDropdownOpen) {
+                    fetchNotifications();
+                }
             });
 
-            notif.onclick = function () {
-                window.focus();
-                if (notification.type === 'stok') {
-                    window.location.href = '/barang';
-                } else if (notification.type === 'peminjaman') {
-                    window.location.href = '/status';
+            document.addEventListener('click', function (e) {
+                if (!bell.contains(e.target) && !dropdown.contains(e.target)) {
+                    isDropdownOpen = false;
+                    dropdown.classList.remove('show');
                 }
-                notif.close();
-            };
+            });
 
-            setTimeout(() => notif.close(), 8000);
-        }
-    }
+            // ========== FETCH NOTIFICATIONS ==========
+            function fetchNotifications() {
+                console.log('🔍 Fetching notifications...');
 
-    // ========== MAIN NOTIFICATION LOGIC ==========
-    document.addEventListener('DOMContentLoaded', function () {
-        const bell = document.getElementById('notificationBell');
-        const badge = document.getElementById('notificationBadge');
-        const dropdown = document.getElementById('notificationDropdown');
-        const notificationList = document.getElementById('notificationList');
+                fetch('{{ route("barang.notifications.check") }}')
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('📥 Response:', data);
 
-        let isDropdownOpen = false;
+                        const currentCount = data.count;
 
-        // Request notification permission on load
-        requestNotificationPermission();
+                        // ✅ SIMPLE: Play sound & show notification jika count bertambah
+                        if (currentCount > previousCount) {
+                            console.log('🆕 NEW NOTIFICATION!');
+                            console.log('   Count:', previousCount, '→', currentCount);
 
-        // Toggle dropdown
-        bell.addEventListener('click', function (e) {
-            e.stopPropagation();
-            isDropdownOpen = !isDropdownOpen;
-            dropdown.classList.toggle('show', isDropdownOpen);
+                            // Play sound
+                            playNotificationSound();
 
-            if (isDropdownOpen) {
-                fetchNotifications();
-            }
-        });
-
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function (e) {
-            if (!bell.contains(e.target) && !dropdown.contains(e.target)) {
-                isDropdownOpen = false;
-                dropdown.classList.remove('show');
-            }
-        });
-
-        // Fetch notifications
-        function fetchNotifications() {
-            fetch('{{ route("barang.notifications.check") }}')
-                .then(response => response.json())
-                .then(data => {
-                    const currentCount = data.count;
-
-                    // Cek notifikasi baru berdasarkan ID yang belum pernah ditampilkan
-                    if (data.notifications && data.notifications.length > 0) {
-                        data.notifications.forEach(notif => {
-                            // Buat unique ID untuk setiap notifikasi
-                            const notifId = `${notif.type}-${notif.id}`;
-
-                            // Jika notifikasi ini belum pernah ditampilkan
-                            if (!displayedNotifications.has(notifId)) {
-                                displayedNotifications.add(notifId);
-
-                                // Jangan tampilkan saat page load pertama kali (previousCount = 0)
-                                if (previousCount > 0) {
-                                    console.log('New notification detected:', notif.type, notif.id);
-                                    playNotificationSound();
-                                    showBrowserNotification(notif);
-                                }
+                            // Show browser notification untuk notifikasi terbaru
+                            if (data.notifications && data.notifications.length > 0) {
+                                const newestNotif = data.notifications[data.notifications.length - 1];
+                                console.log('   Type:', newestNotif.type);
+                                showBrowserNotification(newestNotif);
                             }
-                        });
-                    }
+                        } else {
+                            console.log('✅ No change (Prev:', previousCount, 'Curr:', currentCount, ')');
+                        }
 
-                    previousCount = currentCount;
-                    updateBadge(currentCount);
-                    renderNotifications(data.notifications);
-                })
-                .catch(error => console.error('Error fetching notifications:', error));
+                        previousCount = currentCount;
+                        updateBadge(currentCount);
+                        renderNotifications(data.notifications);
+                    })
+                    .catch(error => console.error('❌ Error:', error));
+            }
+
+            function updateBadge(count) {
+                if (count > 0) {
+                    badge.textContent = count > 9 ? '9+' : count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+
+            function renderNotifications(notifications) {
+                if (!notifications || notifications.length === 0) {
+                    notificationList.innerHTML = `
+                        <div class="no-notifications">
+                            <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
+                            <p style="margin-top: 10px;">Tidak ada notifikasi</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                notifications.forEach(notif => {
+                    if (notif.type === 'stok') {
+                        const statusClass = notif.status === 'Habis' ? 'status-habis' : 'status-hampir-habis';
+                        const icon = notif.status === 'Habis' ? '❌' : '⚠️';
+
+                        html += `
+                            <a href="/barang" style="text-decoration: none; color: inherit;">
+                                <div class="notification-item">
+                                    <div class="notification-item-title">
+                                        ${icon} ${notif.nama_barang}
+                                        <span class="notification-status-badge ${statusClass}">${notif.status}</span>
+                                    </div>
+                                    <div class="notification-item-body">
+                                        Stok tersisa: <strong>${notif.stok}</strong> / Min stok: ${notif.min_stok}
+                                    </div>
+                                    <div class="notification-item-time">${notif.updated_at}</div>
+                                </div>
+                            </a>
+                        `;
+                    } else if (notif.type === 'peminjaman') {
+                        html += `
+                            <a href="/status" style="text-decoration: none; color: inherit;">
+                                <div class="notification-item">
+                                    <div class="notification-item-title">
+                                        🔔 Peminjaman Baru
+                                        <span class="notification-status-badge status-menunggu">${notif.status}</span>
+                                    </div>
+                                    <div class="notification-item-body">
+                                        <strong>${notif.nama_peminjam}</strong> mengajukan peminjaman
+                                    </div>
+                                    <div class="notification-item-time">${notif.updated_at}</div>
+                                </div>
+                            </a>
+                        `;
+                    } else if (notif.type === 'permintaan') {
+                        html += `
+                            <a href="/status" style="text-decoration: none; color: inherit;">
+                                <div class="notification-item">
+                                    <div class="notification-item-title">
+                                        📦 Permintaan Barang
+                                        <span class="notification-status-badge status-permintaan">${notif.status}</span>
+                                    </div>
+                                    <div class="notification-item-body">
+                                        <strong>${notif.nama_peminjam}</strong> meminta <strong>${notif.nama_barang}</strong> (${notif.qty})
+                                    </div>
+                                    <div class="notification-item-time">${notif.updated_at}</div>
+                                </div>
+                            </a>
+                        `;
+                    }
+                });
+
+                notificationList.innerHTML = html;
+            }
+
+            setInterval(fetchNotifications, 10000);
+            fetchNotifications();
+        });
+    </script>
+@else
+    <script>
+        // ========== NOTIFIKASI USER ==========
+        let userNotificationSound;
+        let userAudioUnlocked = false;
+        let userPreviousCount = 0;
+        let userDisplayedNotifications = new Set();
+
+        // Initialize audio untuk user
+        if (typeof Audio !== 'undefined') {
+            userNotificationSound = new Audio();
+            if (userNotificationSound.canPlayType('audio/mpeg')) {
+                userNotificationSound.src = '/sounds/notification.mp3';
+            } else if (userNotificationSound.canPlayType('audio/ogg')) {
+                userNotificationSound.src = '/sounds/notification.ogg';
+            }
+            userNotificationSound.volume = 0.5;
         }
 
-        // Update badge
-        function updateBadge(count) {
-            if (count > 0) {
-                badge.textContent = count > 9 ? '9+' : count;
-                badge.style.display = 'flex';
-            } else {
-                badge.style.display = 'none';
+        // ========== UNLOCK AUDIO ==========
+        function unlockUserAudio() {
+            if (!userAudioUnlocked && userNotificationSound) {
+                userNotificationSound.play().then(() => {
+                    userNotificationSound.pause();
+                    userNotificationSound.currentTime = 0;
+                    userAudioUnlocked = true;
+                    console.log('User audio unlocked');
+                }).catch(e => console.log('User audio unlock failed:', e));
             }
         }
 
-        // Render notifications
-        function renderNotifications(notifications) {
-            if (!notifications || notifications.length === 0) {
-                notificationList.innerHTML = `
-                    <div class="no-notifications">
-                        <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
-                        <p style="margin-top: 10px;">Tidak ada notifikasi</p>
-                    </div>
-                `;
+        document.addEventListener('click', unlockUserAudio, { once: true });
+        document.addEventListener('touchstart', unlockUserAudio, { once: true });
+
+        // ========== PLAY SOUND ==========
+        function playUserNotificationSound() {
+            if (!userNotificationSound) {
+                console.log('User audio not initialized');
                 return;
             }
+            userNotificationSound.currentTime = 0;
+            userNotificationSound.play()
+                .then(() => console.log('User sound played successfully'))
+                .catch(error => console.log('User audio playback failed:', error));
+        }
 
+        // ========== REQUEST NOTIFICATION PERMISSION ==========
+        function requestUserNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    console.log('User notification permission:', permission);
+                });
+            }
+        }
 
-            let html = '';
-            notifications.forEach(notif => {
-                if (notif.type === 'stok') {
-                    const statusClass = notif.status === 'Habis' ? 'status-habis' : 'status-hampir-habis';
-                    const icon = notif.status === 'Habis' ? '❌' : '⚠️';
+        // ========== SHOW BROWSER NOTIFICATION ==========
+        function showUserBrowserNotification(notification) {
+            if (!notification) return;
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                let title, body, icon;
+
+                if (notification.kategori === 'Peminjaman Dikonfirmasi') {
+                    title = '✅ Peminjaman Dikonfirmasi';
+                    body = 'Peminjaman Anda telah disetujui admin';
+                    icon = '/logo.png';
+                } else if (notification.kategori === 'Permintaan Dikonfirmasi') {
+                    title = '📦 Permintaan Disetujui';
+                    body = 'Permintaan barang Anda telah disetujui admin';
+                    icon = '/logo.png';
+                } else if (notification.kategori === 'Barang Dilaporkan Hilang') {
+                    title = '⚠️ Barang Dilaporkan Hilang';
+                    body = 'Ada barang yang dilaporkan hilang dari peminjaman Anda';
+                    icon = '/logo.png';
+                }
+
+                const notif = new Notification(title, {
+                    body: body,
+                    icon: icon,
+                    badge: icon,
+                    tag: 'user-notification-' + notification.id_pinjam,
+                    requireInteraction: false,
+                    silent: true
+                });
+
+                notif.onclick = function () {
+                    window.focus();
+                    window.location.href = '/status-user';
+                    notif.close();
+                };
+
+                setTimeout(() => notif.close(), 8000);
+            }
+        }
+
+        // ========== MAIN LOGIC ==========
+        document.addEventListener('DOMContentLoaded', function () {
+            const bell = document.getElementById('notificationBell');
+            const badge = document.getElementById('notificationBadge');
+            const dropdown = document.getElementById('notificationDropdown');
+            const notificationList = document.getElementById('notificationList');
+
+            // Request notification permission on load
+            requestUserNotificationPermission();
+
+            function fetchUserNotifications() {
+                fetch('{{ route("barang.notifications.user.check") }}')
+                    .then(response => response.json())
+                    .then(data => {
+                        const currentCount = data.count;
+
+                        // Cek notifikasi baru
+                        if (data.notifications && data.notifications.length > 0) {
+                            data.notifications.forEach(notif => {
+                                const notifId = `user-${notif.id_pinjam}`;
+
+                                if (!userDisplayedNotifications.has(notifId)) {
+                                    userDisplayedNotifications.add(notifId);
+
+                                    // Jangan tampilkan saat page load pertama kali
+                                    if (userPreviousCount > 0) {
+                                        console.log('New user notification:', notif.kategori);
+                                        playUserNotificationSound();
+                                        showUserBrowserNotification(notif);
+                                    }
+                                }
+                            });
+                        }
+
+                        userPreviousCount = currentCount;
+
+                        // Update badge
+                        if (currentCount > 0) {
+                            badge.textContent = currentCount > 9 ? '9+' : currentCount;
+                            badge.style.display = 'flex';
+                        } else {
+                            badge.style.display = 'none';
+                        }
+
+                        renderUserNotifications(data.notifications);
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+
+            function renderUserNotifications(notifications) {
+                if (!notifications || notifications.length === 0) {
+                    notificationList.innerHTML = `
+                            <div class="no-notifications">
+                                <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
+                                <p style="margin-top: 10px;">Tidak ada notifikasi</p>
+                            </div>
+                        `;
+                    return;
+                }
+
+                let html = '';
+                notifications.forEach(notif => {
+                    let icon = '📦';
+                    let badgeClass = 'status-permintaan';
+
+                    if (notif.kategori === 'Peminjaman Dikonfirmasi') {
+                        icon = '✅';
+                        badgeClass = 'status-menunggu';
+                    } else if (notif.kategori === 'Permintaan Dikonfirmasi') {
+                        icon = '📦';
+                        badgeClass = 'status-permintaan';
+                    } else if (notif.kategori === 'Barang Dilaporkan Hilang') {
+                        icon = '⚠️';
+                        badgeClass = 'status-habis';
+                    }
 
                     html += `
-                        <a href="/barang" style="text-decoration: none; color: inherit;">
-                            <div class="notification-item">
-                                <div class="notification-item-title">
-                                    ${icon} ${notif.nama_barang}
-                                    <span class="notification-status-badge ${statusClass}">${notif.status}</span>
+                            <a href="#" onclick="markAsReadAndRedirect(event, ${notif.id_pinjam})" style="text-decoration: none; color: inherit;">
+                                <div class="notification-item">
+                                    <div class="notification-item-title">
+                                        ${icon} ${notif.kategori}
+                                        <span class="notification-status-badge ${badgeClass}">${notif.kategori}</span>
+                                    </div>
+                                    <div class="notification-item-body">
+                                        Klik untuk melihat detail transaksi
+                                    </div>
+                                    <div class="notification-item-time">${notif.updated_at}</div>
                                 </div>
-                                <div class="notification-item-body">
-                                    Stok tersisa: <strong>${notif.stok}</strong> / Min stok: ${notif.min_stok}
-                                </div>
-                                <div class="notification-item-time">${notif.updated_at}</div>
-                            </div>
-                        </a>
-                    `;
-                } else if (notif.type === 'peminjaman') {
-                    html += `
-                        <a href="/status" style="text-decoration: none; color: inherit;">
-                            <div class="notification-item">
-                                <div class="notification-item-title">
-                                    🔔 Peminjaman Baru
-                                    <span class="notification-status-badge status-menunggu">${notif.status}</span>
-                                </div>
-                                <div class="notification-item-body">
-                                    <strong>${notif.nama_peminjam}</strong> mengajukan peminjaman
-                                </div>
-                                <div class="notification-item-time">${notif.updated_at}</div>
-                            </div>
-                        </a>
-                    `;
+                            </a>
+                        `;
+                });
+                notificationList.innerHTML = html;
+            }
+
+            // Toggle dropdown
+            bell.addEventListener('click', function (e) {
+                e.stopPropagation();
+                dropdown.classList.toggle('show');
+                if (dropdown.classList.contains('show')) {
+                    fetchUserNotifications();
                 }
             });
 
-            notificationList.innerHTML = html;
-        }
+            document.addEventListener('click', function (e) {
+                if (!bell.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.remove('show');
+                }
+            });
 
-        // Polling every 10 seconds
-        setInterval(fetchNotifications, 10000);
+            // Polling every 10 seconds
+            setInterval(fetchUserNotifications, 10000);
 
-        // Initial fetch
-        fetchNotifications();
-    });
+            // Initial fetch
+            fetchUserNotifications();
+        });
+    </script>
+@endif
 
+<script>
     // ============ GANTI PASSWORD MODAL ============
     const passwordModal = document.getElementById('passwordModal');
     const gantiPasswordBtn = document.getElementById('gantiPasswordBtn');
@@ -881,4 +1128,3 @@
             });
     });
 </script>
-@endif

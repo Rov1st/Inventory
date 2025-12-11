@@ -105,6 +105,11 @@
             <a href="{{ route('user.index') }}" class="block px-3 py-2 rounded {{ $seg === 'user' ? 'active-link' : '' }}">
                 User
             </a>
+        @else
+            <a href="{{ route('status_pinjam.index_user') }}"
+                class="block px-3 py-2 rounded mb-4 {{ $seg === 'status' ? 'active-link' : '' }}">
+                Daftar Transaksi
+            </a>
         @endif
 
     </nav>

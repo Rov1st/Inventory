@@ -357,7 +357,7 @@
                     <input type="month" id="endMonth" class="form-control" style="height: 40px;">
                 </div>
                 <div class="col-md-2">
-                    <button id="resetFilter" class="btn btn-secondary w-100" style="height: 40px;">Reset</button>
+                    <button id="resetFilter" class="btn btn-asabri w-100" style="height: 40px;">Reset</button>
                 </div>
             </div>
         </div>
@@ -421,7 +421,7 @@
                                         })->join('<br>');
                                     @endphp
 
-                                    <tr class="filter-row {{ $statusClass }}">
+                                    <tr class="filter-row {{ $statusClass }}" data-transaction-id="{{ $item->id }}">
                                         <td>{{ $rowNumber++ }}</td>
                                         <td class="text-center">
                                             {{ $item->karyawan->nama_karyawan ?? '-' }}
@@ -530,7 +530,7 @@
                                     @foreach ($item->detailPeminjaman as $detail)
                                         @if (in_array($detail->kategori, ['Minta', 'Konfirmasi Minta']))
                                             @php $hasPermintaan = true; @endphp
-                                            <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;">
+                                            <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;" data-transaction-id="{{ $item->id }}">
                                                 <td>{{ $noPermintaan++ }}</td>
                                                 <td>{{ $item->karyawan->nama_karyawan }}</td>
                                                 <td>{{ $detail->barang->nama_barang }}</td>
@@ -1142,5 +1142,7 @@
                 }
             });
         });
+
     </script>
+
 @endsection
