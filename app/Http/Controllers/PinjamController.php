@@ -149,8 +149,6 @@ class PinjamController extends Controller
         return $data;
     }
 
-    // ... (rest of your existing methods stay the same - selesaiBarangHilang, index, kembalikan, etc.)
-
     public function selesaiBarangHilang(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -221,7 +219,11 @@ class PinjamController extends Controller
 
     public function index()
     {
-        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])->orderBy('id', 'desc')->get();
+        // Changed from paginate() to get() - fetch ALL data for client-side pagination
+        $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
+            ->orderBy('id', 'desc')
+            ->get(); // Changed from paginate() to get()
+
         $hilang = BarangHilang::with(['karyawan', 'barang'])
             ->orderBy('id_pinjam', 'desc')
             ->where('status', 'Belum')
@@ -229,21 +231,23 @@ class PinjamController extends Controller
 
         return view('status_pinjam.index', compact('items', 'hilang'));
     }
+
     public function indexUser()
     {
+        // Changed from paginate() to get() - fetch ALL data for client-side pagination
         $items = Pinjam::with(['karyawan', 'detailPeminjaman.barang'])
             ->whereHas('karyawan', function ($q) {
                 $q->where('id_krywn', session('id_krywn'));
             })
             ->orderBy('id', 'desc')
-            ->get();
+            ->get(); // Changed from paginate() to get()
 
         $hilang = BarangHilang::with(['karyawan', 'barang'])
             ->whereHas('karyawan', function ($q) {
                 $q->where('id_krywn', session('id_krywn'));
             })
-            ->orderBy('id_pinjam', 'desc')
             ->where('status', 'Belum')
+            ->orderBy('id_pinjam', 'desc')
             ->get();
 
         return view('status_pinjam.index_user', compact('items', 'hilang'));
@@ -415,7 +419,7 @@ class PinjamController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'id_peminjam' => 'required|integer',
-            'tgl_pinjam' => 'required|date',
+            'tgl_pinjam' => ['required', 'date', 'after_or_equal:today'],
             'keterangan' => 'nullable|string',
             'barang' => 'required|array|min:1',
             'barang.*.id_barang' => 'required|integer|exists:barang,id',

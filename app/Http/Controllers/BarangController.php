@@ -12,10 +12,14 @@ class BarangController extends Controller
     public function index(Request $request)
     {
         $search = $request->get('search');
+        $jenis = $request->get('jenis');
 
         $barangList = Barang::query()
             ->when($search, function ($query, $search) {
                 return $query->where('nama_barang', 'like', '%' . $search . '%');
+            })
+            ->when($jenis, function ($query, $jenis) {
+                return $query->where('jns_barang', $jenis);
             })
             ->get()
             ->map(function ($b) {
@@ -28,7 +32,7 @@ class BarangController extends Controller
                 return $b;
             });
 
-        // FIXED: Load jenisBarang BEFORE returning the view
+        // Load jenisBarang for the filter and CRUD
         $jenisBarang = \App\Models\JenisBarang::orderBy('nama', 'asc')->get();
 
         return view('barang.index', compact('barangList', 'jenisBarang'));
@@ -42,7 +46,7 @@ class BarangController extends Controller
             'min_stok' => 'required|integer|min:0',
             'gambar' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'kategori' => 'nullable|string',
-            'jns_barang' => 'required|string',
+            'jns_barang' => 'nullable|string',
             'keterangan' => 'nullable|string',
         ], [
             'nama_barang.required' => 'Nama barang wajib diisi.',

@@ -35,15 +35,21 @@ Route::middleware('role:admin')->group(function () {
         ->name('pinjam.konfirmasi');
     Route::post('/pinjam/konfirmasi-permintaan/{id}', [PinjamController::class, 'konfirmasiPermintaan'])
         ->name('pinjam.konfirmasi-permintaan');
+    Route::get('/pinjam', [PinjamController::class, 'index'])->name('pinjam.index');
+    Route::get('/status-pinjam', [PinjamController::class, 'index'])->name('status-pinjam.index');
 
 
     Route::post('/barang-hilang', [PinjamController::class, 'hilang'])->name('barang-hilang');
     Route::post('/barang-hilang/selesai', [PinjamController::class, 'selesaiBarangHilang'])
         ->name('barang-hilang.selesai');
 
-    Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-    Route::post('/laporan/filter', [LaporanController::class, 'filter'])->name('laporan.filter');
-    Route::get('/laporan/hilang', [LaporanController::class, 'hilang'])->name('tampil-hilang');
+    Route::middleware(['role:admin'])->group(function () {
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::post('/laporan/filter', [LaporanController::class, 'filter'])->name('laporan.filter');
+        Route::get('/laporan/hilang', [LaporanController::class, 'hilang'])->name('tampil-hilang');
+        Route::get('/laporan/hilang/filter', [LaporanController::class, 'filterHilang']);
+
+    });
 
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/', [KaryawanController::class, 'index'])->name('index');
@@ -71,6 +77,7 @@ Route::middleware('role:admin,user')->group(function () {
 });
 
 Route::get('barang/notifications/check', [BarangController::class, 'checkNotifications'])->name('barang.notifications.check');
+Route::view('/about', 'credit.index');
 
 // Route::get('/barang-hilang', function () {
 //     return view('hilang.index');

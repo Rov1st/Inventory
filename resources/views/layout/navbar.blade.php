@@ -428,6 +428,14 @@
             </button>
             <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
                 <li>
+                    <a class="dropdown-item" href="/about">
+                        <i class="bi bi-lightbulb"></i> About Us
+                    </a>
+                </li>
+                <li>
+                    <div class="dropdown-divider"></div>
+                </li>
+                <li>
                     <a class="dropdown-item" href="#" id="gantiPasswordBtn">
                         <i class="bi bi-key"></i> Ganti Password
                     </a>
@@ -509,12 +517,13 @@
 </div>
 
 @if (session('role') === 'admin')
-    {{-- Script untuk Notifikasi Real-time --}}
+    {{-- Script untuk Notifikasi Real-time ADMIN --}}
     <script>
         // ========== DECLARE AUDIO GLOBALLY ==========
         let notificationSound;
         let audioUnlocked = false;
-        let previousCount = 0; // ← HAPUS displayedNotifications
+        let previousCount = parseInt(localStorage.getItem('adminNotifCount') || '0'); // Gunakan localStorage
+        let isFirstLoad = true; // Flag untuk deteksi first load
 
         // Initialize audio
         if (typeof Audio !== 'undefined') {
@@ -534,8 +543,12 @@
             }
         }
 
-        document.addEventListener('click', unlockAudio, { once: true });
-        document.addEventListener('touchstart', unlockAudio, { once: true });
+        document.addEventListener('click', unlockAudio, {
+            once: true
+        });
+        document.addEventListener('touchstart', unlockAudio, {
+            once: true
+        });
 
         // ========== PLAY SOUND ==========
         function playNotificationSound() {
@@ -670,8 +683,10 @@
 
                         const currentCount = data.count;
 
-                        // ✅ SIMPLE: Play sound & show notification jika count bertambah
-                        if (currentCount > previousCount) {
+                        // ✅ Play sound & show notification HANYA jika:
+                        // 1. Bukan first load
+                        // 2. Count bertambah dari sebelumnya
+                        if (!isFirstLoad && currentCount > previousCount) {
                             console.log('🆕 NEW NOTIFICATION!');
                             console.log('   Count:', previousCount, '→', currentCount);
 
@@ -684,11 +699,17 @@
                                 console.log('   Type:', newestNotif.type);
                                 showBrowserNotification(newestNotif);
                             }
+                        } else if (isFirstLoad) {
+                            console.log('🔄 First load - skipping notification');
+                            isFirstLoad = false; // Set ke false setelah first load
                         } else {
                             console.log('✅ No change (Prev:', previousCount, 'Curr:', currentCount, ')');
                         }
 
+                        // Update previousCount dan simpan ke localStorage
                         previousCount = currentCount;
+                        localStorage.setItem('adminNotifCount', currentCount);
+
                         updateBadge(currentCount);
                         renderNotifications(data.notifications);
                     })
@@ -707,11 +728,11 @@
             function renderNotifications(notifications) {
                 if (!notifications || notifications.length === 0) {
                     notificationList.innerHTML = `
-                        <div class="no-notifications">
-                            <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
-                            <p style="margin-top: 10px;">Tidak ada notifikasi</p>
-                        </div>
-                    `;
+                                <div class="no-notifications">
+                                    <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
+                                    <p style="margin-top: 10px;">Tidak ada notifikasi</p>
+                                </div>
+                            `;
                     return;
                 }
 
@@ -722,49 +743,49 @@
                         const icon = notif.status === 'Habis' ? '❌' : '⚠️';
 
                         html += `
-                            <a href="/barang" style="text-decoration: none; color: inherit;">
-                                <div class="notification-item">
-                                    <div class="notification-item-title">
-                                        ${icon} ${notif.nama_barang}
-                                        <span class="notification-status-badge ${statusClass}">${notif.status}</span>
-                                    </div>
-                                    <div class="notification-item-body">
-                                        Stok tersisa: <strong>${notif.stok}</strong> / Min stok: ${notif.min_stok}
-                                    </div>
-                                    <div class="notification-item-time">${notif.updated_at}</div>
-                                </div>
-                            </a>
-                        `;
+                                    <a href="/barang" style="text-decoration: none; color: inherit;">
+                                        <div class="notification-item">
+                                            <div class="notification-item-title">
+                                                ${icon} ${notif.nama_barang}
+                                                <span class="notification-status-badge ${statusClass}">${notif.status}</span>
+                                            </div>
+                                            <div class="notification-item-body">
+                                                Stok tersisa: <strong>${notif.stok}</strong> / Min stok: ${notif.min_stok}
+                                            </div>
+                                            <div class="notification-item-time">${notif.updated_at}</div>
+                                        </div>
+                                    </a>
+                                `;
                     } else if (notif.type === 'peminjaman') {
                         html += `
-                            <a href="/status" style="text-decoration: none; color: inherit;">
-                                <div class="notification-item">
-                                    <div class="notification-item-title">
-                                        🔔 Peminjaman Baru
-                                        <span class="notification-status-badge status-menunggu">${notif.status}</span>
-                                    </div>
-                                    <div class="notification-item-body">
-                                        <strong>${notif.nama_peminjam}</strong> mengajukan peminjaman
-                                    </div>
-                                    <div class="notification-item-time">${notif.updated_at}</div>
-                                </div>
-                            </a>
-                        `;
+                                    <a href="/status" style="text-decoration: none; color: inherit;">
+                                        <div class="notification-item">
+                                            <div class="notification-item-title">
+                                                🔔 Peminjaman Baru
+                                                <span class="notification-status-badge status-menunggu">${notif.status}</span>
+                                            </div>
+                                            <div class="notification-item-body">
+                                                <strong>${notif.nama_peminjam}</strong> mengajukan peminjaman
+                                            </div>
+                                            <div class="notification-item-time">${notif.updated_at}</div>
+                                        </div>
+                                    </a>
+                                `;
                     } else if (notif.type === 'permintaan') {
                         html += `
-                            <a href="/status" style="text-decoration: none; color: inherit;">
-                                <div class="notification-item">
-                                    <div class="notification-item-title">
-                                        📦 Permintaan Barang
-                                        <span class="notification-status-badge status-permintaan">${notif.status}</span>
-                                    </div>
-                                    <div class="notification-item-body">
-                                        <strong>${notif.nama_peminjam}</strong> meminta <strong>${notif.nama_barang}</strong> (${notif.qty})
-                                    </div>
-                                    <div class="notification-item-time">${notif.updated_at}</div>
-                                </div>
-                            </a>
-                        `;
+                                    <a href="/status" style="text-decoration: none; color: inherit;">
+                                        <div class="notification-item">
+                                            <div class="notification-item-title">
+                                                📦 Permintaan Barang
+                                                <span class="notification-status-badge status-permintaan">${notif.status}</span>
+                                            </div>
+                                            <div class="notification-item-body">
+                                                <strong>${notif.nama_peminjam}</strong> meminta <strong>${notif.nama_barang}</strong> (${notif.qty})
+                                            </div>
+                                            <div class="notification-item-time">${notif.updated_at}</div>
+                                        </div>
+                                    </a>
+                                `;
                     }
                 });
 
@@ -922,11 +943,11 @@
             function renderUserNotifications(notifications) {
                 if (!notifications || notifications.length === 0) {
                     notificationList.innerHTML = `
-                            <div class="no-notifications">
-                                <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
-                                <p style="margin-top: 10px;">Tidak ada notifikasi</p>
-                            </div>
-                        `;
+                                        <div class="no-notifications">
+                                            <i class="bi bi-bell-slash" style="font-size: 32px; color: #ccc;"></i>
+                                            <p style="margin-top: 10px;">Tidak ada notifikasi</p>
+                                        </div>
+                                    `;
                     return;
                 }
 
@@ -947,19 +968,19 @@
                     }
 
                     html += `
-                            <a href="#" onclick="markAsReadAndRedirect(event, ${notif.id_pinjam})" style="text-decoration: none; color: inherit;">
-                                <div class="notification-item">
-                                    <div class="notification-item-title">
-                                        ${icon} ${notif.kategori}
-                                        <span class="notification-status-badge ${badgeClass}">${notif.kategori}</span>
-                                    </div>
-                                    <div class="notification-item-body">
-                                        Klik untuk melihat detail transaksi
-                                    </div>
-                                    <div class="notification-item-time">${notif.updated_at}</div>
-                                </div>
-                            </a>
-                        `;
+                                        <a href="#" onclick="markAsReadAndRedirect(event, ${notif.id_pinjam})" style="text-decoration: none; color: inherit;">
+                                            <div class="notification-item">
+                                                <div class="notification-item-title">
+                                                    ${icon} ${notif.kategori}
+                                                    <span class="notification-status-badge ${badgeClass}">${notif.kategori}</span>
+                                                </div>
+                                                <div class="notification-item-body">
+                                                    Klik untuk melihat detail transaksi
+                                                </div>
+                                                <div class="notification-item-time">${notif.updated_at}</div>
+                                            </div>
+                                        </a>
+                                    `;
                 });
                 notificationList.innerHTML = html;
             }
@@ -1127,4 +1148,37 @@
                 alert('Terjadi kesalahan saat mengubah password');
             });
     });
+</script>
+
+<script>
+    // ============ MARK NOTIFICATION AS READ (GLOBAL) ============
+    function markAsReadAndRedirect(event, idPinjam) {
+        event.preventDefault();
+
+        console.log('🔄 Marking notification as read:', idPinjam);
+
+        fetch(`/barang/notifications/user/read/${idPinjam}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                console.log('✅ Response:', data);
+                if (data.success) {
+                    console.log('✅ Marked as read, redirecting...');
+                    window.location.href = '/status-user';
+                } else {
+                    console.log('⚠️ Failed to mark as read, redirecting anyway...');
+                    window.location.href = '/status-user';
+                }
+            })
+            .catch(error => {
+                console.error('❌ Error:', error);
+                console.log('⚠️ Redirecting anyway...');
+                window.location.href = '/status-user';
+            });
+    }
 </script>

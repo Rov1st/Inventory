@@ -313,6 +313,77 @@
             font-size: 13px;
             color: #6b7280;
         }
+
+        /* ===== PAGINATION ===== */
+
+    /* Pagination Styles */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .pagination-info {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            color: #374151;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-btn.active {
+            background: #282d38;
+            color: white;
+            border-color: #282d38;
+        }
+
+        .page-size-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .page-size-selector select {
+            padding: 6px 10px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .page-size-selector label,
+        .page-size-selector span {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
     </style>
 
     <div class="container-fluid px-4 py-4">
@@ -422,25 +493,12 @@
             </div>
         </div>
 
-        <!-- Charts -->
-        <div class="row mb-4">
-            <!-- Trend Chart -->
-            <div class="col-md-12 mb-4">
-                <div class="chart-container">
-                    <div class="chart-header">
-                        <h3 class="chart-title">Trend Barang Hilang per Bulan</h3>
-                    </div>
-                    <div class="chart-wrapper">
-                        <canvas id="chart-trend"></canvas>
-                    </div>
-                </div>
-            </div>
-
+        <div class="row g-4">
             <!-- Top Barang Chart -->
             <div class="col-md-6">
                 <div class="chart-container">
                     <div class="chart-header">
-                        <h3 class="chart-title">Top 5 Barang Sering Hilang</h3>
+                        <h3 class="chart-title">Barang Yang Sering Hilang</h3>
                     </div>
                     <div class="chart-wrapper">
                         <canvas id="chart-barang"></canvas>
@@ -452,7 +510,7 @@
             <div class="col-md-6">
                 <div class="chart-container">
                     <div class="chart-header">
-                        <h3 class="chart-title">Top 5 Karyawan Sering Menghilangkan</h3>
+                        <h3 class="chart-title">Karyawan Sering Menghilang</h3>
                     </div>
                     <div class="chart-wrapper">
                         <canvas id="chart-karyawan"></canvas>
@@ -478,12 +536,11 @@
                             </tr>
                         </thead>
                         <tbody id="table-body">
-                            @php $no = 1; @endphp
-                            @foreach ($hilang as $row)
+                            @forelse ($hilang as $index => $row)
                                 <tr style="text-align:center; border-bottom: 1px solid #e5e7eb;"
                                     data-tahun="{{ $row->pinjam ? date('Y', strtotime($row->pinjam->tgl_pinjam)) : '' }}"
                                     data-bulan="{{ $row->pinjam ? date('n', strtotime($row->pinjam->tgl_pinjam)) : '' }}">
-                                    <td>{{ $no++ }}</td>
+                                    <td>{{ $hilang->firstItem() + $index }}</td>
                                     <td>{{ $row->karyawan->nama_karyawan ?? '-' }}</td>
                                     <td>{{ $row->barang->nama_barang ?? '-' }}</td>
                                     <td>{{ $row->jumlah }}</td>
@@ -500,13 +557,68 @@
                                     </td>
                                     <td>{{ $row->pinjam ? date('d/m/Y', strtotime($row->pinjam->tgl_pinjam)) : '-' }}</td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        <p class="text-muted mb-0">Tidak ada data barang hilang</p>
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
-        </div>
-    </div>
+
+            <!-- Custom Pagination -->
+                <div class="pagination-container">
+                    <div class="page-size-selector">
+                        <label>Tampilkan:</label>
+                        <select id="hilang-page-size" onchange="window.location.href='{{ route('tampil-hilang') }}?per_page=' + this.value">
+                            <option value="5" {{ request('per_page', 5) == 5 ? 'selected' : '' }}>5</option>
+                            <option value="10" {{ request('per_page', 5) == 10 ? 'selected' : '' }}>10</option>
+                            <option value="25" {{ request('per_page', 5) == 25 ? 'selected' : '' }}>25</option>
+                            <option value="50" {{ request('per_page', 5) == 50 ? 'selected' : '' }}>50</option>
+                        </select>
+                        <span>data per halaman</span>
+                    </div>
+
+                    <div class="pagination-info">
+                        Menampilkan {{ $hilang->firstItem() ?? 0 }} - {{ $hilang->lastItem() ?? 0 }} dari {{ $hilang->total() }} data
+                    </div>
+
+                    <div class="pagination-controls">
+                        {{-- Previous Button --}}
+                        <button class="pagination-btn"
+                                onclick="window.location.href='{{ $hilang->appends(['per_page' => request('per_page', 5)])->previousPageUrl() }}'"
+                                {{ $hilang->onFirstPage() ? 'disabled' : '' }}>
+                            ‹ Prev
+                        </button>
+
+                        {{-- Page Numbers --}}
+                        @if($hilang->lastPage() > 1)
+                            @foreach(range(1, $hilang->lastPage()) as $page)
+                                @if($page == 1 || $page == $hilang->lastPage() || abs($page - $hilang->currentPage()) <= 2)
+                                    <button class="pagination-btn {{ $page == $hilang->currentPage() ? 'active' : '' }}"
+                                            onclick="window.location.href='{{ $hilang->appends(['per_page' => request('per_page', 5)])->url($page) }}'">
+                                        {{ $page }}
+                                    </button>
+                                @elseif(abs($page - $hilang->currentPage()) == 3)
+                                    <span style="padding: 8px 4px; color: #6b7280;">...</span>
+                                @endif
+                            @endforeach
+                        @else
+                            <button class="pagination-btn active">1</button>
+                        @endif
+
+                        {{-- Next Button --}}
+                        <button class="pagination-btn"
+                                onclick="window.location.href='{{ $hilang->appends(['per_page' => request('per_page', 5)])->nextPageUrl() }}'"
+                                {{ !$hilang->hasMorePages() ? 'disabled' : '' }}>
+                            Next ›
+                        </button>
+                    </div>
+                </div>
+
     <!-- Modal Download Charts -->
     <div class="modal-overlay" id="modal-overlay" onclick="closeDownloadModal()"></div>
     <div class="modal-container" id="modal-download">
@@ -528,18 +640,6 @@
                     <div class="option-content">
                         <div class="option-title">Download Semua Chart</div>
                         <div class="option-description">Download semua chart dalam 1 file PNG</div>
-                    </div>
-                </div>
-
-                <!-- Download Trend Chart -->
-                <div class="download-option" onclick="downloadIndividualChart('chart-trend', 'Trend_Barang_Hilang')">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                        stroke="#3b82f6" stroke-width="2">
-                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                    </svg>
-                    <div class="option-content">
-                        <div class="option-title">Trend Barang Hilang</div>
-                        <div class="option-description">Download chart trend per bulan</div>
                     </div>
                 </div>
 
@@ -578,409 +678,285 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 
-    <script>
-        // Data dari Backend
-        const dataBarang = @json($topBarang);
-        const dataKaryawan = @json($topKaryawan);
-        const allData = @json($hilang);
+<script>
+    // Data dari Backend
+    const dataBarang = @json($topBarang);
+    const dataKaryawan = @json($topKaryawan);
+    let chartBarang, chartKaryawan;
 
-        let chartBarang, chartKaryawan, chartTrend;
-        const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    // Initialize Charts
+        function initCharts(barangData, karyawanData) {
+        if (chartBarang) chartBarang.destroy();
+        if (chartKaryawan) chartKaryawan.destroy();
 
-        // Initialize Charts
-        function initCharts(barangData, karyawanData, trendData) {
-            if (chartBarang) chartBarang.destroy();
-            if (chartKaryawan) chartKaryawan.destroy();
-            if (chartTrend) chartTrend.destroy();
-
-            const ctxTrend = document.getElementById('chart-trend').getContext('2d');
-            chartTrend = new Chart(ctxTrend, {
-                type: 'line',
-                data: {
-                    labels: trendData.labels,
-                    datasets: [{
-                        label: 'Total Barang Hilang',
-                        data: trendData.data,
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        borderColor: 'rgba(59, 130, 246, 1)',
-                        borderWidth: 3,
-                        pointBackgroundColor: 'rgba(59, 130, 246, 1)',
-                        pointBorderColor: '#fff',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        pointHoverRadius: 7,
-                        tension: 0.3,
-                        fill: true
-                    }]
+        const ctxBarang = document.getElementById('chart-barang').getContext('2d');
+        chartBarang = new Chart(ctxBarang, {
+            type: 'bar',
+            data: {
+                labels: barangData.map(item => item.nama_barang),
+                datasets: [{
+                    label: 'Jumlah Hilang',
+                    data: barangData.map(item => item.total),
+                    backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                    borderColor: 'rgba(220, 38, 38, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top'
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function (context) {
-                                    return 'Total: ' + context.parsed.y + ' barang';
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                stepSize: 1,
-                                precision: 0
-                            }
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0
                         }
                     }
                 }
-            });
+            }
+        });
 
-            const ctxBarang = document.getElementById('chart-barang').getContext('2d');
-            chartBarang = new Chart(ctxBarang, {
-                type: 'bar',
-                data: {
-                    labels: barangData.map(item => item.nama_barang),
-                    datasets: [{
-                        label: 'Jumlah Hilang',
-                        data: barangData.map(item => item.total),
-                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
-                        borderColor: 'rgba(220, 38, 38, 1)',
-                        borderWidth: 2,
-                        borderRadius: 8
-                    }]
+        const ctxKaryawan = document.getElementById('chart-karyawan').getContext('2d');
+        chartKaryawan = new Chart(ctxKaryawan, {
+            type: 'bar',
+            data: {
+                labels: karyawanData.map(item => item.nama_karyawan),
+                datasets: [{
+                    label: 'Jumlah Kejadian',
+                    data: karyawanData.map(item => item.total),
+                    backgroundColor: 'rgba(251, 191, 36, 0.8)',
+                    borderColor: 'rgba(245, 158, 11, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                stepSize: 1,
-                                precision: 0
-                            }
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1,
+                            precision: 0
                         }
                     }
                 }
-            });
-
-            const ctxKaryawan = document.getElementById('chart-karyawan').getContext('2d');
-            chartKaryawan = new Chart(ctxKaryawan, {
-                type: 'bar',
-                data: {
-                    labels: karyawanData.map(item => item.nama_karyawan),
-                    datasets: [{
-                        label: 'Jumlah Kejadian',
-                        data: karyawanData.map(item => item.total),
-                        backgroundColor: 'rgba(251, 191, 36, 0.8)',
-                        borderColor: 'rgba(245, 158, 11, 1)',
-                        borderWidth: 2,
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: false
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                stepSize: 1,
-                                precision: 0
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        // Calculate Trend Data
-        function calculateTrendData(filtered, tahun, bulan) {
-            let labels = [];
-            let data = [];
-
-            if (bulan) {
-                const year = tahun || new Date().getFullYear();
-                const month = parseInt(bulan);
-                const daysInMonth = new Date(year, month, 0).getDate();
-
-                labels = Array.from({ length: daysInMonth }, (_, i) => (i + 1).toString());
-                data = Array(daysInMonth).fill(0);
-
-                filtered.forEach(item => {
-                    if (item.pinjam && item.pinjam.tgl_pinjam) {
-                        const date = new Date(item.pinjam.tgl_pinjam);
-                        const day = date.getDate();
-                        data[day - 1] += parseInt(item.jumlah || 0);
-                    }
-                });
-            } else {
-                const year = tahun || new Date().getFullYear();
-                labels = namaBulan;
-                data = Array(12).fill(0);
-
-                filtered.forEach(item => {
-                    if (item.pinjam && item.pinjam.tgl_pinjam) {
-                        const date = new Date(item.pinjam.tgl_pinjam);
-                        const month = date.getMonth();
-                        data[month] += parseInt(item.jumlah || 0);
-                    }
-                });
             }
+        });
+    }
 
-            return { labels, data };
-        }
+    // Update Charts - FIXED VERSION
+    function updateCharts() {
+    const tahun = document.getElementById('filter-tahun').value;
+    const bulan = document.getElementById('filter-bulan').value;
 
-        // Update Charts
-        function updateCharts() {
-            const tahun = document.getElementById('filter-tahun').value;
-            const bulan = document.getElementById('filter-bulan').value;
+    const url = new URL(window.location.origin + '/laporan/hilang/filter');
+    if (tahun) url.searchParams.append('tahun', tahun);
+    if (bulan) url.searchParams.append('bulan', bulan);
 
-            let filtered = allData;
-            if (tahun) {
-                filtered = filtered.filter(item => {
-                    if (!item.pinjam || !item.pinjam.tgl_pinjam) return false;
-                    const itemYear = new Date(item.pinjam.tgl_pinjam).getFullYear();
-                    return itemYear == tahun;
-                });
-            }
-            if (bulan) {
-                filtered = filtered.filter(item => {
-                    if (!item.pinjam || !item.pinjam.tgl_pinjam) return false;
-                    const itemMonth = new Date(item.pinjam.tgl_pinjam).getMonth() + 1;
-                    return itemMonth == bulan;
-                });
-            }
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('total-hilang').textContent = data.totalHilang;
+            document.getElementById('total-belum-selesai').textContent = data.belumSelesai;
 
-            const trendData = calculateTrendData(filtered, tahun, bulan);
+            // Only pass 2 parameters
+            initCharts(data.topBarang, data.topKaryawan);
+            filterTableRows(tahun, bulan);
+        })
+        .catch(error => {
+            console.error('Error fetching data:', error);
+            alert('Terjadi kesalahan saat memfilter data');
+        });
+}
 
-            const barangMap = {};
-            filtered.forEach(item => {
-                if (item.barang && item.barang.nama_barang) {
-                    const nama = item.barang.nama_barang;
-                    barangMap[nama] = (barangMap[nama] || 0) + parseInt(item.jumlah);
-                }
-            });
-            const topBarangFiltered = Object.entries(barangMap)
-                .map(([nama_barang, total]) => ({ nama_barang, total }))
-                .sort((a, b) => b.total - a.total)
-                .slice(0, 5);
+    // Filter table rows
+    function filterTableRows(tahun, bulan) {
+        const rows = document.querySelectorAll('#table-body tr');
+        rows.forEach(row => {
+            const rowTahun = row.dataset.tahun;
+            const rowBulan = row.dataset.bulan;
 
-            const karyawanMap = {};
-            filtered.forEach(item => {
-                if (item.karyawan && item.karyawan.nama_karyawan) {
-                    const nama = item.karyawan.nama_karyawan;
-                    karyawanMap[nama] = (karyawanMap[nama] || 0) + 1;
-                }
-            });
-            const topKaryawanFiltered = Object.entries(karyawanMap)
-                .map(([nama_karyawan, total]) => ({ nama_karyawan, total }))
-                .sort((a, b) => b.total - a.total)
-                .slice(0, 5);
+            let show = true;
+            if (tahun && rowTahun != tahun) show = false;
+            if (bulan && rowBulan != bulan) show = false;
 
-            const totalHilang = filtered.reduce((sum, item) => sum + parseInt(item.jumlah || 0), 0);
-            const belumSelesai = filtered.filter(item => item.status === 'Belum').reduce((sum, item) => sum + parseInt(item.jumlah || 0), 0);
+            row.style.display = show ? '' : 'none';
+        });
+    }
 
-            document.getElementById('total-hilang').textContent = totalHilang;
-            document.getElementById('total-belum-selesai').textContent = belumSelesai;
+    // Export to Excel
+    function exportToExcel() {
+        const tahun = document.getElementById('filter-tahun').value || 'Semua';
+        const bulan = document.getElementById('filter-bulan').value;
+        const bulanNama = bulan ? ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][bulan] : 'Semua';
 
-            initCharts(topBarangFiltered, topKaryawanFiltered, trendData);
+        const rows = Array.from(document.querySelectorAll('#table-body tr'))
+            .filter(row => row.style.display !== 'none');
 
-            const rows = document.querySelectorAll('#table-body tr');
-            rows.forEach(row => {
-                const rowTahun = row.dataset.tahun;
-                const rowBulan = row.dataset.bulan;
+        const excelData = rows.map(row => {
+            const cells = row.querySelectorAll('td');
+            return {
+                'No': cells[0].textContent,
+                'Nama Karyawan': cells[1].textContent,
+                'Barang': cells[2].textContent,
+                'Jumlah': cells[3].textContent,
+                'Keterangan': cells[4].textContent,
+                'Status': cells[5].textContent.trim(),
+                'Tanggal': cells[6].textContent
+            };
+        });
 
-                let show = true;
-                if (tahun && rowTahun != tahun) show = false;
-                if (bulan && rowBulan != bulan) show = false;
+        const ws = XLSX.utils.json_to_sheet(excelData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan");
 
-                row.style.display = show ? '' : 'none';
-            });
-        }
+        const filename = `Laporan_Barang_Hilang_${tahun}_${bulanNama}.xlsx`;
+        XLSX.writeFile(wb, filename);
+    }
 
-        // Export to Excel
-        function exportToExcel() {
+    // Show Download Modal
+    function downloadAllCharts() {
+        document.getElementById('modal-overlay').style.display = 'block';
+        document.getElementById('modal-download').style.display = 'block';
+    }
+
+    // Close Download Modal
+    function closeDownloadModal() {
+        document.getElementById('modal-overlay').style.display = 'none';
+        document.getElementById('modal-download').style.display = 'none';
+    }
+
+    // Download All Charts Confirmed
+    function downloadAllChartsConfirm() {
+        closeDownloadModal();
+
+        const charts = [
+            { id: 'chart-barang', title: 'Top 5 Barang Sering Hilang' },
+            { id: 'chart-karyawan', title: 'Top 5 Karyawan Sering Menghilangkan' }
+        ];
+
+        const chartWidth = 1200;
+        const chartHeight = 400;
+        const padding = 40;
+        const titleHeight = 50;
+        const spacing = 60;
+
+        const totalHeight = (chartHeight + titleHeight + spacing) * charts.length + padding * 2;
+
+        const combinedCanvas = document.createElement('canvas');
+        const ctx = combinedCanvas.getContext('2d');
+
+        combinedCanvas.width = chartWidth + padding * 2;
+        combinedCanvas.height = totalHeight;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, combinedCanvas.width, combinedCanvas.height);
+
+        ctx.fillStyle = '#1f2937';
+        ctx.font = 'bold 28px Arial';
+        ctx.textAlign = 'center';
+        const tahun = document.getElementById('filter-tahun').value || 'Semua Tahun';
+        const bulan = document.getElementById('filter-bulan').value;
+        const bulanNama = bulan ? ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][bulan] : 'Semua Bulan';
+        ctx.fillText(`Laporan Barang Hilang - ${tahun} ${bulanNama}`, combinedCanvas.width / 2, padding + 20);
+
+        let currentY = padding + titleHeight + spacing;
+
+        charts.forEach((chart, index) => {
+            const canvas = document.getElementById(chart.id);
+
+            ctx.fillStyle = '#374151';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(chart.title, padding, currentY - 10);
+
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(padding, currentY, chartWidth, chartHeight);
+
+            ctx.drawImage(canvas, padding, currentY, chartWidth, chartHeight);
+
+            currentY += chartHeight + spacing + titleHeight;
+        });
+
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = '14px Arial';
+        ctx.textAlign = 'center';
+        const now = new Date();
+        const dateStr = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        ctx.fillText(`Generated on ${dateStr}`, combinedCanvas.width / 2, totalHeight - 20);
+
+        combinedCanvas.toBlob(function (blob) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `Laporan_Charts_${tahun}_${bulanNama.replace(' ', '_')}.png`;
+            link.href = url;
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    // Download Individual Chart
+    function downloadIndividualChart(chartId, filename) {
+        closeDownloadModal();
+
+        const canvas = document.getElementById(chartId);
+
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+
+        tempCtx.fillStyle = '#ffffff';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+        tempCtx.drawImage(canvas, 0, 0);
+
+        tempCanvas.toBlob(function (blob) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
             const tahun = document.getElementById('filter-tahun').value || 'Semua';
             const bulan = document.getElementById('filter-bulan').value;
-            const bulanNama = bulan ? ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][bulan] : 'Semua';
+            const bulanNama = bulan ? ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'][bulan] : 'Semua';
 
-            const rows = Array.from(document.querySelectorAll('#table-body tr'))
-                .filter(row => row.style.display !== 'none');
+            link.download = `${filename}_${tahun}_${bulanNama}.png`;
+            link.href = url;
+            link.click();
 
-            const excelData = rows.map(row => {
-                const cells = row.querySelectorAll('td');
-                return {
-                    'No': cells[0].textContent,
-                    'Nama Karyawan': cells[1].textContent,
-                    'Barang': cells[2].textContent,
-                    'Jumlah': cells[3].textContent,
-                    'Keterangan': cells[4].textContent,
-                    'Status': cells[5].textContent.trim(),
-                    'Tanggal': cells[6].textContent
-                };
-            });
-
-            const ws = XLSX.utils.json_to_sheet(excelData);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-
-            const filename = `Laporan_Barang_Hilang_${tahun}_${bulanNama}.xlsx`;
-            XLSX.writeFile(wb, filename);
-        }
-
-        // Show Download Modal
-        function downloadAllCharts() {
-            document.getElementById('modal-overlay').style.display = 'block';
-            document.getElementById('modal-download').style.display = 'block';
-        }
-
-        // Close Download Modal
-        function closeDownloadModal() {
-            document.getElementById('modal-overlay').style.display = 'none';
-            document.getElementById('modal-download').style.display = 'none';
-        }
-        // Initialize on Page Load
-        document.addEventListener('DOMContentLoaded', function () {
-            const tahun = document.getElementById('filter-tahun').value;
-            const bulan = document.getElementById('filter-bulan').value;
-            const trendData = calculateTrendData(allData, tahun, bulan);
-            initCharts(dataBarang, dataKaryawan, trendData);
+            URL.revokeObjectURL(url);
         });
+    }
 
-        // Download All Charts Confirmed
-        function downloadAllChartsConfirm() {
+    // Close modal when pressing ESC key
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
             closeDownloadModal();
-
-            const charts = [
-                { id: 'chart-trend', title: 'Trend Barang Hilang per Bulan' },
-                { id: 'chart-barang', title: 'Top 5 Barang Sering Hilang' },
-                { id: 'chart-karyawan', title: 'Top 5 Karyawan Sering Menghilangkan' }
-            ];
-
-            const chartWidth = 1200;
-            const chartHeight = 400;
-            const padding = 40;
-            const titleHeight = 50;
-            const spacing = 60;
-
-            const totalHeight = (chartHeight + titleHeight + spacing) * charts.length + padding * 2;
-
-            const combinedCanvas = document.createElement('canvas');
-            const ctx = combinedCanvas.getContext('2d');
-
-            combinedCanvas.width = chartWidth + padding * 2;
-            combinedCanvas.height = totalHeight;
-
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, combinedCanvas.width, combinedCanvas.height);
-
-            ctx.fillStyle = '#1f2937';
-            ctx.font = 'bold 28px Arial';
-            ctx.textAlign = 'center';
-            const tahun = document.getElementById('filter-tahun').value || 'Semua Tahun';
-            const bulan = document.getElementById('filter-bulan').value;
-            const bulanNama = bulan ? ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][bulan] : 'Semua Bulan';
-            ctx.fillText(`Laporan Barang Hilang - ${tahun} ${bulanNama}`, combinedCanvas.width / 2, padding + 20);
-
-            let currentY = padding + titleHeight + spacing;
-
-            charts.forEach((chart, index) => {
-                const canvas = document.getElementById(chart.id);
-
-                ctx.fillStyle = '#374151';
-                ctx.font = 'bold 20px Arial';
-                ctx.textAlign = 'left';
-                ctx.fillText(chart.title, padding, currentY - 10);
-
-                ctx.strokeStyle = '#e5e7eb';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(padding, currentY, chartWidth, chartHeight);
-
-                ctx.drawImage(canvas, padding, currentY, chartWidth, chartHeight);
-
-                currentY += chartHeight + spacing + titleHeight;
-            });
-
-            ctx.fillStyle = '#9ca3af';
-            ctx.font = '14px Arial';
-            ctx.textAlign = 'center';
-            const now = new Date();
-            const dateStr = `${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-            ctx.fillText(`Generated on ${dateStr}`, combinedCanvas.width / 2, totalHeight - 20);
-
-            combinedCanvas.toBlob(function (blob) {
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.download = `Laporan_Charts_${tahun}_${bulanNama.replace(' ', '_')}.png`;
-                link.href = url;
-                link.click();
-                URL.revokeObjectURL(url);
-            });
         }
+    });
 
-        // Download Individual Chart
-        function downloadIndividualChart(chartId, filename) {
-            closeDownloadModal();
+    // Initialize on Page Load
+    document.addEventListener('DOMContentLoaded', function () {
+        // Initialize with default data
+        initCharts(dataBarang, dataKaryawan);
 
-            const canvas = document.getElementById(chartId);
-
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-
-            tempCanvas.width = canvas.width;
-            tempCanvas.height = canvas.height;
-
-            tempCtx.fillStyle = '#ffffff';
-            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-
-            tempCtx.drawImage(canvas, 0, 0);
-
-            tempCanvas.toBlob(function (blob) {
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                const tahun = document.getElementById('filter-tahun').value || 'Semua';
-                const bulan = document.getElementById('filter-bulan').value;
-                const bulanNama = bulan ? ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'][bulan] : 'Semua';
-
-                link.download = `${filename}_${tahun}_${bulanNama}.png`;
-                link.href = url;
-                link.click();
-
-                URL.revokeObjectURL(url);
-            });
-        }
-
-        // Close modal when pressing ESC key
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
-                closeDownloadModal();
-            }
-        });
-
-        // Initialize on Page Load
-        document.addEventListener('DOMContentLoaded', function () {
-            const tahun = document.getElementById('filter-tahun').value;
-            const bulan = document.getElementById('filter-bulan').value;
-            const trendData = calculateTrendData(allData, tahun, bulan);
-            initCharts(dataBarang, dataKaryawan, trendData);
-        });
-    </script>
+        // Load initial filtered data
+        updateCharts();
+    });
+</script>
 
 @endsection

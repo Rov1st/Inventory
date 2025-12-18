@@ -119,6 +119,12 @@
             <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%;">
                 <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: bold;">Download Chart format PNG</h3>
 
+                <button id="downloadCenter"
+                    style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-bar-chart-line mr-1" style="font-size: 17px;"></i>
+                    Top Barang Populer
+                </button>
+
                 <button id="downloadLeft"
                     style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
                     <i class="bi bi-graph-up mr-1" style="font-size: 17px;"></i>
@@ -131,10 +137,10 @@
                     Top Peminjam-Peminta
                 </button>
 
-                <button id="downloadBoth"
+                <button id="downloadAll"
                     style="width: 100%; margin-bottom: 20px; background: #4CAF50; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
                     <i class="bi bi-file-earmark-bar-graph mr-1" style="font-size: 17px;"></i>
-                    Download Kedua Chart
+                    Download Semua Chart
                 </button>
 
                 <button id="closeModal"
@@ -150,6 +156,12 @@
             <div style="background: white; padding: 30px; border-radius: 10px; max-width: 400px; width: 90%;">
                 <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: bold;">Download Chart format Excel</h3>
 
+                <button id="downloadExcelCenter"
+                    style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    <i class="bi bi-bar-chart-line mr-1" style="font-size: 17px;"></i>
+                    Top Barang Populer
+                </button>
+
                 <button id="downloadExcelLeft"
                     style="width: 100%; margin-bottom: 10px; background: #22262f; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
                     <i class="bi bi-graph-up mr-1" style="font-size: 17px;"></i>
@@ -162,10 +174,10 @@
                     Top Peminjam-Peminta
                 </button>
 
-                <button id="downloadExcelBoth"
+                <button id="downloadExcelAll"
                     style="width: 100%; margin-bottom: 20px; background: #4CAF50; color: white; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
                     <i class="bi bi-file-earmark-bar-graph mr-1" style="font-size: 17px;"></i>
-                    Download Kedua Chart
+                    Download Semua Chart
                 </button>
 
                 <button id="closeExcelModal"
@@ -175,6 +187,14 @@
             </div>
         </div>
         <br>
+
+        <!-- Card tengah -->
+        <div class="bg-white p-6 rounded-lg shadow" style="height: 400px;">
+            <h2 class="text-xl font-semibold mb-4">Top Barang Populer</h2>
+            <div class="chart-container">
+                <canvas id="chartCenter"></canvas>
+            </div>
+        </div><br>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -195,6 +215,7 @@
             </div>
 
         </div>
+
     </div>
 
 
@@ -213,6 +234,10 @@
                         'labels' => [],
                         'data' => [],
                     ],
+                    'topBarang' => [
+                        'labels' => [],
+                        'data' => [],
+                    ],
                 ];
             @endphp
 
@@ -223,6 +248,7 @@
             console.log('Months:', chartData.months);
             console.log('Peminjaman:', chartData.peminjaman);
             console.log('Top Peminjam:', chartData.topPeminjam);
+            console.log('Top Barang:', chartData.topBarang);
 
             // Check if Chart.js is loaded
             if (typeof Chart === 'undefined') {
@@ -234,22 +260,24 @@
             // Check if canvas elements exist
             const leftCanvas = document.getElementById('chartLeft');
             const rightCanvas = document.getElementById('chartRight');
+            const centerCanvas = document.getElementById('chartCenter');
 
-            if (!leftCanvas || !rightCanvas) {
+            if (!leftCanvas || !rightCanvas || !centerCanvas) {
                 console.error('Canvas elements not found!');
                 return;
             }
 
-            console.log('Canvas elements found:', leftCanvas, rightCanvas);
+            console.log('Canvas elements found:', leftCanvas, rightCanvas, centerCanvas);
 
-            let chartLeft, chartRight;
+            let chartLeft, chartRight, chartCenter;
 
             // Initialize charts
-            function initCharts(labels, peminjamanData, topPeminjamData) {
-                console.log('Initializing charts with:', {labels, peminjamanData, topPeminjamData});
+            function initCharts(labels, peminjamanData, topPeminjamData, topBarangData) {
+                console.log('Initializing charts with:', {labels, peminjamanData, topPeminjamData, topBarangData});
 
                 const leftCtx = leftCanvas.getContext('2d');
                 const rightCtx = rightCanvas.getContext('2d');
+                const centerCtx = centerCanvas.getContext('2d');
 
                 // Destroy existing charts if they exist
                 if (chartLeft) {
@@ -259,6 +287,10 @@
                 if (chartRight) {
                     chartRight.destroy();
                     console.log('Destroyed existing right chart');
+                }
+                if (chartCenter) {
+                    chartCenter.destroy();
+                    console.log('Destroyed existing center chart');
                 }
 
                 // Line chart for peminjaman per bulan
@@ -337,7 +369,54 @@
                 });
 
                 console.log('Right chart created');
+
+                // Bar chart for Top Barang Populer
+                chartCenter = new Chart(centerCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: topBarangData.labels,
+                        datasets: [{
+                            label: 'Jumlah Peminjaman Barang',
+                            data: topBarangData.data,
+                            backgroundColor: [
+                                'rgba(75, 192, 192, 0.6)',
+                                'rgba(255, 159, 64, 0.6)',
+                                'rgba(153, 102, 255, 0.6)',
+                                'rgba(255, 99, 132, 0.6)',
+                                'rgba(54, 162, 235, 0.6)'
+                            ],
+                            borderColor: [
+                                'rgba(75, 192, 192, 1)',
+                                'rgba(255, 159, 64, 1)',
+                                'rgba(153, 102, 255, 1)',
+                                'rgba(255, 99, 132, 1)',
+                                'rgba(54, 162, 235, 1)'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+
+                console.log('Center chart created');
             }
+
 
             // Set default values to current month range (last 6 months)
             const today = new Date();
@@ -379,7 +458,7 @@
                             return;
                         }
 
-                        initCharts(data.months, data.peminjaman, data.topPeminjam);
+                        initCharts(data.months, data.peminjaman, data.topPeminjam, data.topBarang);
                     })
                     .catch(error => {
                         console.error('Error details:', error);
@@ -428,7 +507,7 @@
             // Check if data exists and is not empty
             if (chartData.months && chartData.months.length > 0) {
                 console.log('Using data from controller');
-                initCharts(chartData.months, chartData.peminjaman, chartData.topPeminjam);
+                initCharts(chartData.months, chartData.peminjaman, chartData.topPeminjam, chartData.topBarang);
             } else {
                 console.log('No data from controller, loading via AJAX...');
                 loadChartData(startMonthValue, endMonthValue);
@@ -438,9 +517,10 @@
             const modal = document.getElementById('downloadModal');
             const downloadBtn = document.getElementById('downloadBtn');
             const closeModalBtn = document.getElementById('closeModal');
+            const downloadCenter = document.getElementById('downloadCenter');
             const downloadLeft = document.getElementById('downloadLeft');
             const downloadRight = document.getElementById('downloadRight');
-            const downloadBoth = document.getElementById('downloadBoth');
+            const downloadAll = document.getElementById('downloadAll');
 
             downloadBtn.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -481,6 +561,11 @@
                 link.click();
             }
 
+            downloadCenter.addEventListener('click', function() {
+                downloadChart(chartCenter, 'Top_Barang_Populer.png');
+                modal.style.display = 'none';
+            });
+
             downloadLeft.addEventListener('click', function() {
                 downloadChart(chartLeft, 'Peminjaman_per_Bulan.png');
                 modal.style.display = 'none';
@@ -491,20 +576,24 @@
                 modal.style.display = 'none';
             });
 
-            downloadBoth.addEventListener('click', function() {
-                downloadChart(chartLeft, 'Peminjaman_per_Bulan.png');
+            downloadAll.addEventListener('click', function() {
+                downloadChart(chartCenter, 'Top_Barang_Populer.png');
+                setTimeout(function() {
+                    downloadChart(chartLeft, 'Peminjaman_per_Bulan.png');
+                }, 500);
                 setTimeout(function() {
                     downloadChart(chartRight, 'Top_Peminjam.png');
-                }, 500);
+                }, 1000);
                 modal.style.display = 'none';
             });
 
             // Excel Modal Elements
             const excelModal = document.getElementById('downloadExcelModal');
             const downloadExcelBtn = document.getElementById('downloadExcelBtn');
+            const downloadExcelCenter = document.getElementById('downloadExcelCenter');
             const downloadExcelLeft = document.getElementById('downloadExcelLeft');
             const downloadExcelRight = document.getElementById('downloadExcelRight');
-            const downloadExcelBoth = document.getElementById('downloadExcelBoth');
+            const downloadExcelAll = document.getElementById('downloadExcelAll');
             const closeExcelModal = document.getElementById('closeExcelModal');
 
             downloadExcelBtn.addEventListener('click', function() {
@@ -538,6 +627,11 @@
                 XLSX.writeFile(wb, filename);
             }
 
+            downloadExcelCenter.addEventListener('click', function() {
+                exportChartToExcel(chartCenter, 'Top_Barang_Populer.xlsx');
+                excelModal.style.display = 'none';
+            });
+
             downloadExcelLeft.addEventListener('click', function() {
                 exportChartToExcel(chartLeft, 'Peminjaman_per_Bulan.xlsx');
                 excelModal.style.display = 'none';
@@ -548,12 +642,16 @@
                 excelModal.style.display = 'none';
             });
 
-            downloadExcelBoth.addEventListener('click', function() {
-                exportChartToExcel(chartLeft, 'Peminjaman_per_Bulan.xlsx');
+            downloadExcelAll.addEventListener('click', function() {
+                exportChartToExcel(chartCenter, 'Top_Barang_Populer.xlsx');
+
+                setTimeout(() => {
+                    exportChartToExcel(chartLeft, 'Peminjaman_per_Bulan.xlsx');
+                }, 500);
 
                 setTimeout(() => {
                     exportChartToExcel(chartRight, 'Top_Peminjam.xlsx');
-                }, 500);
+                }, 1000);
 
                 excelModal.style.display = 'none';
             });
