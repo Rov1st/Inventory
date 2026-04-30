@@ -258,11 +258,11 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                             </svg>
                         </div>
-                        <div class="member-name">Lorem Lorem</div>
-                        <div class="member-role">Ipsum Ipsum</div>
+                        <div class="member-name">Reykisha Rytzkayla Rizalia</div>
+                        <div class="member-role">Full Stack Delevoper</div>
                         <p class="member-description">
-                            Mengelola struktur database, optimasi query, dan memastikan
-                            keamanan serta integritas data dalam sistem inventaris.
+                            Membangun dan menangani fitur CRUD, mengatur tampilan web,
+                            serta menangani bug dan error agar website berjalan secara optimal.
                         </p>
                     </div>
                 </div>

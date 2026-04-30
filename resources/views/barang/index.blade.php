@@ -297,60 +297,56 @@
         }
 
         /* ====MODAL==== */
-
-
     </style>
 
     <div class="container-fluid px-4 py-4">
         <div class="d-flex justify-content-between align-items-center mb-12">
             <div class="col-12 col-lg-auto">
-            <h2 class="fw-bold m-0">Barang</h2>
-        </div>
-
-        <!-- Search Section -->
-        <div class="col-12 col-lg">
-            <form action="{{ route('barang.index') }}" method="GET" class="d-flex gap-2 justify-content-lg-center">
-                <input type="text" name="search" class="form-control"
-                       placeholder="Cari nama barang..."
-                       value="{{ request('search') }}"
-                       style="max-width: 400px;">
-                <input type="hidden" name="jenis" value="{{ request('jenis') }}">
-
-                <button type="submit" class="btn btn-asabri">
-                    <i class="bi bi-search"></i>
-                    <span class="d-none d-sm-inline">Cari</span>
-                </button>
-
-                @if(request('search') || request('jenis'))
-                    <a href="{{ route('barang.index') }}" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-clockwise"></i>
-                        <span class="d-none d-sm-inline">Reset</span>
-                    </a>
-                @endif
-            </form>
-        </div>
-
-        <!-- Action Buttons Section -->
-        <div class="col-12 col-lg-auto">
-            <div class="d-flex gap-2 justify-content-lg-end">
-                @if(session('role') === 'admin')
-                    <button class="btn btn-asabri" id="TambahBarangBtn">
-                        <i class="bi bi-plus-circle"></i>
-                        <span class="d-none d-md-inline">Tambah Barang</span>
-                        <span class="d-inline d-md-none">Tambah</span>
-                    </button>
-                @endif
-
-                <button class="btn btn-asabri" id="FilterJenisBtn">
-                    <i class="bi bi-funnel"></i>
-                    @if(session('role') === 'admin')
-                        <span class="d-none d-xl-inline">Filter & Kelola Kategori</span>
-                    @else
-                        <span class="d-none d-md-inline">Filter Kategori</span>
-                    @endif
-                </button>
+                <h2 class="fw-bold m-0">Barang</h2>
             </div>
-        </div>
+
+            <!-- Search Section -->
+            <div class="col-12 col-lg">
+                <form action="{{ route('barang.index') }}" method="GET" class="d-flex gap-2 justify-content-lg-center">
+                    <input type="text" name="search" class="form-control" placeholder="Cari nama barang..."
+                        value="{{ request('search') }}" style="max-width: 400px;">
+                    <input type="hidden" name="jenis" value="{{ request('jenis') }}">
+
+                    <button type="submit" class="btn btn-asabri">
+                        <i class="bi bi-search"></i>
+                        <span class="d-none d-sm-inline">Cari</span>
+                    </button>
+
+                    @if(request('search') || request('jenis'))
+                        <a href="{{ route('barang.index') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            <span class="d-none d-sm-inline">Reset</span>
+                        </a>
+                    @endif
+                </form>
+            </div>
+
+            <!-- Action Buttons Section -->
+            <div class="col-12 col-lg-auto">
+                <div class="d-flex gap-2 justify-content-lg-end">
+                    @if(session('role') === 'admin')
+                        <button class="btn btn-asabri" id="TambahBarangBtn">
+                            <i class="bi bi-plus-circle"></i>
+                            <span class="d-none d-md-inline">Tambah Barang</span>
+                            <span class="d-inline d-md-none">Tambah</span>
+                        </button>
+                    @endif
+
+                    <button class="btn btn-asabri" id="FilterJenisBtn">
+                        <i class="bi bi-funnel"></i>
+                        @if(session('role') === 'admin')
+                            <span class="d-none d-xl-inline">Filter & Kelola Kategori</span>
+                        @else
+                            <span class="d-none d-md-inline">Filter Kategori</span>
+                        @endif
+                    </button>
+                </div>
+            </div>
 
             <!-- The Modal Tambah Barang -->
             <div id="myModal" class="modalTambah modal-sm">
@@ -413,10 +409,12 @@
 
                                 <!-- DESKRIPSI -->
                                 <label>DESKRIPSI BARANG</label>
-                                <textarea name="keterangan" rows="3" placeholder="Deskripsi">{{ old('keterangan') }}</textarea>
+                                <textarea name="keterangan" rows="3"
+                                    placeholder="Deskripsi">{{ old('keterangan') }}</textarea>
 
                                 <!-- SUBMIT -->
-                                <button type="submit" class="btn btn-asabri" style="margin-top: 20px; width: 100%; height: 45px;">
+                                <button type="submit" class="btn btn-asabri"
+                                    style="margin-top: 20px; width: 100%; height: 45px;">
                                     Konfirmasi Penambahan
                                 </button>
                             </form>
@@ -431,7 +429,8 @@
             <div class="mb-3">
                 <span class="filter-chip active">
                     {{ request('jenis') }}
-                    <a href="{{ route('barang.index', ['search' => request('search')]) }}" class="remove-filter text-white text-decoration-none">×</a>
+                    <a href="{{ route('barang.index', ['search' => request('search')]) }}"
+                        class="remove-filter text-white text-decoration-none">×</a>
                 </span>
             </div>
         @endif
@@ -488,37 +487,37 @@
 
         <div class="row g-3">
             @forelse($barangList as $barang)
-                <div class="col-lg-3 col-md-4 col-sm-6">
-                    <div class="card shadow-sm">
-                        @if ($barang->gambar)
-                            <img src="{{ asset('storage/' . $barang->gambar) }}" class="card-img-top"
-                                style="height: 180px; object-fit: cover;">
-                        @else
-                            <img src="{{ asset('images/no-image.png') }}" class="card-img-top"
-                                style="height: 180px; object-fit: cover;">
-                        @endif
+                    <div class="col-lg-3 col-md-4 col-sm-6">
+                        <div class="card shadow-sm">
+                            @if ($barang->gambar)
+                                <img src="{{ asset('storage/' . $barang->gambar) }}" class="card-img-top"
+                                    style="height: 180px; object-fit: cover;">
+                            @else
+                                <img src="{{ asset('images/no-image.png') }}" class="card-img-top"
+                                    style="height: 180px; object-fit: cover;">
+                            @endif
 
-                        <div class="card-body p-3">
-                            <span class="badge-status badge-{{ $barang->status_color }}">{{ $barang->status }}</span>
-                            <h6 class="card-title mt-2 mb-1 fw-bold">{{ $barang->nama_barang }}</h6>
-                            <p class="card-text text-muted small mb-3">stok: {{ $barang->stok }}</p>
+                            <div class="card-body p-3">
+                                <span class="badge-status badge-{{ $barang->status_color }}">{{ $barang->status }}</span>
+                                <h6 class="card-title mt-2 mb-1 fw-bold">{{ $barang->nama_barang }}</h6>
+                                <p class="card-text text-muted small mb-3">stok: {{ $barang->stok }}</p>
 
-                            <button class="btn btn-dark btn-sm w-100" onclick="showBarangInfo(
-                                                {{ $barang->id }},
-                                                '{{ addslashes($barang->nama_barang) }}',
-                                                {{ $barang->stok }},
-                                                {{ $barang->min_stok }},
-                                                '{{ $barang->status }}',
-                                                '{{ $barang->kategori }}',
-                                                '{{ addslashes($barang->jns_barang ?? '') }}',
-                                                '{{ addslashes($barang->keterangan ?? '') }}',
-                                                '{{ $barang->gambar ? asset('storage/' . $barang->gambar) : asset('images/no-image.png') }}'
-                                                )">
-                                Info Barang
-                            </button>
+                                <button class="btn btn-dark btn-sm w-100" data-barang="{{ json_encode([
+                    'id' => $barang->id,
+                    'nama_barang' => $barang->nama_barang,
+                    'stok' => $barang->stok,
+                    'min_stok' => $barang->min_stok,
+                    'status' => $barang->status ?? 'Tersedia',
+                    'kategori' => $barang->kategori ?? '',
+                    'jns_barang' => $barang->jns_barang ?? '',
+                    'keterangan' => $barang->keterangan ?? '',
+                    'gambar' => $barang->gambar ? asset('storage/' . $barang->gambar) : asset('images/no-image.png')
+                ]) }}" onclick="showBarangInfoSafe(this)">
+                                    Info Barang
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
             @empty
                 <div class="col-12 text-center py-5" style="margin-top: 150px;">
                     <h5 class="text-muted mt-3">Tidak Ada Barang</h5>
@@ -554,12 +553,12 @@
                         <h6 class="fw-bold mb-3">Filter Berdasarkan Jenis</h6>
                         <div id="filterChipsContainer">
                             <a href="{{ route('barang.index', ['search' => request('search')]) }}"
-                               class="filter-chip {{ !request('jenis') ? 'active' : '' }}">
+                                class="filter-chip {{ !request('jenis') ? 'active' : '' }}">
                                 Semua Barang
                             </a>
                             @foreach ($jenisBarang as $jenis)
                                 <a href="{{ route('barang.index', ['jenis' => $jenis->nama, 'search' => request('search')]) }}"
-                                   class="filter-chip {{ request('jenis') === $jenis->nama ? 'active' : '' }}">
+                                    class="filter-chip {{ request('jenis') === $jenis->nama ? 'active' : '' }}">
                                     {{ $jenis->nama }}
                                 </a>
                             @endforeach
@@ -567,41 +566,45 @@
                     </div>
 
                     @if(session('role') === 'admin')
-                    <hr>
+                        <hr>
 
-                    <!-- CRUD Section (Admin Only) -->
-                    <div>
-                        <h6 class="fw-bold mb-3">Kelola Jenis Barang</h6>
+                        <!-- CRUD Section (Admin Only) -->
+                        <div>
+                            <h6 class="fw-bold mb-3">Kelola Jenis Barang</h6>
 
-                        <!-- Add New Jenis Form -->
-                        <div class="mb-3">
-                            <div class="input-group">
-                                <input type="text" id="newJenisInput" class="form-control" placeholder="Nama jenis barang baru...">
-                                <button type="button" class="btn btn-asabri" id="btnAddJenis">Tambah</button>
-                            </div>
-                        </div>
-
-                        <!-- List of Existing Jenis -->
-                        @if($jenisBarang->count() > 0)
-                        <div class="jenis-list" id="jenisListContainer">
-                            @foreach ($jenisBarang as $jenis)
-                                <div class="jenis-item" data-id="{{ $jenis->id }}">
-                                    <span class="jenis-item-name">{{ $jenis->nama }}</span>
-                                    <div class="jenis-item-actions">
-                                        <button type="button" class="btn-jenis-action btn-jenis-edit" onclick="editJenis({{ $jenis->id }}, '{{ addslashes($jenis->nama) }}')">
-                                            Edit
-                                        </button>
-                                        <button type="button" class="btn-jenis-action btn-jenis-delete" onclick="deleteJenis({{ $jenis->id }}, '{{ addslashes($jenis->nama) }}')">
-                                            Hapus
-                                        </button>
-                                    </div>
+                            <!-- Add New Jenis Form -->
+                            <div class="mb-3">
+                                <div class="input-group">
+                                    <input type="text" id="newJenisInput" class="form-control"
+                                        placeholder="Nama jenis barang baru...">
+                                    <button type="button" class="btn btn-asabri" id="btnAddJenis">Tambah</button>
                                 </div>
-                            @endforeach
+                            </div>
+
+                            <!-- List of Existing Jenis -->
+                            @if($jenisBarang->count() > 0)
+                                <div class="jenis-list" id="jenisListContainer">
+                                    @foreach ($jenisBarang as $jenis)
+                                        <div class="jenis-item" data-id="{{ $jenis->id }}">
+                                            <span class="jenis-item-name">{{ $jenis->nama }}</span>
+                                            <div class="jenis-item-actions">
+                                                <button type="button" class="btn-jenis-action btn-jenis-edit"
+                                                    onclick="editJenis({{ $jenis->id }}, '{{ addslashes($jenis->nama) }}')">
+                                                    Edit
+                                                </button>
+                                                <button type="button" class="btn-jenis-action btn-jenis-delete"
+                                                    onclick="deleteJenis({{ $jenis->id }}, '{{ addslashes($jenis->nama) }}')">
+                                                    Hapus
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="text-muted text-center" style="font-size: 13px; margin-top: 10px;">Belum ada jenis barang
+                                </p>
+                            @endif
                         </div>
-                        @else
-                        <p class="text-muted text-center" style="font-size: 13px; margin-top: 10px;">Belum ada jenis barang</p>
-                        @endif
-                    </div>
                     @endif
                 </div>
             </div>
@@ -672,12 +675,15 @@
 
                     <!-- HIDDEN SPAN UNTUK MIN STOK -->
                     <p style="display:none;"><strong>Jenis Barang:</strong> <span id="modalJenisBarang"></span></p>
-                    <p style="display:none;"><strong>Status:</strong> <span id="modalStatus" data-status="" style="display:none;"></span></p>
+                    <p style="display:none;"><strong>Status:</strong> <span id="modalStatus" data-status=""
+                            style="display:none;"></span></p>
                     <span id="modalMinStok" style="display:none;"></span>
                 </div>
                 <div class="modal-footer">
-                    <button id="deleteBtn" type="button" class="btn btn-danger" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Delete</button>
-                    <button id="btnEdit" type="button" class="btn btn-primary" style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Edit</button>
+                    <button id="deleteBtn" type="button" class="btn btn-danger"
+                        style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Delete</button>
+                    <button id="btnEdit" type="button" class="btn btn-primary"
+                        style="{{ session('role') === 'admin' ? '' : 'display:none' }}">Edit</button>
                 </div>
             </div>
         </div>
@@ -703,11 +709,13 @@
 
                         <!-- Stok -->
                         <label>STOK</label>
-                        <input id="editStok" name="stok" type="text" required pattern="[0-9]+" title="Hanya angka yang diperbolehkan">
+                        <input id="editStok" name="stok" type="text" required pattern="[0-9]+"
+                            title="Hanya angka yang diperbolehkan">
 
                         <!-- MIN STOK -->
                         <label>MIN STOK</label>
-                        <input id="editMinStok" name="min_stok" type="text" required pattern="[0-9]+" title="Hanya angka yang diperbolehkan">
+                        <input id="editMinStok" name="min_stok" type="text" required pattern="[0-9]+"
+                            title="Hanya angka yang diperbolehkan">
 
                         <!-- Gambar -->
                         <label>GAMBAR BARANG</label>
@@ -791,7 +799,7 @@
             @if(session('jenis_deleted'))
                 new bootstrap.Toast(document.getElementById('toastJenisDeleted')).show();
             @endif
-        });
+                });
     </script>
 
     {{-- Script untuk Error Handling --}}
@@ -808,20 +816,22 @@
 
     {{-- Script Utama --}}
     <script>
-        function showBarangInfo(id, nama, stok, minStok, status, kategori, jenisBarang, keterangan, gambar) {
-            document.getElementById("modalGambar").src = gambar;
-            document.getElementById("modalNama").textContent = nama;
-            document.getElementById("modalQty").textContent = stok;
-            document.getElementById("modalMinStok").textContent = minStok;
-            document.getElementById("modalStatus").textContent = status;
-            document.getElementById("modalStatus").setAttribute("data-status", status);
-            document.getElementById("modalKategori").textContent = kategori;
-            document.getElementById("modalKategori").setAttribute("data-kategori", kategori);
-            document.getElementById("modalJenisBarang").textContent = jenisBarang;
-            document.getElementById("modalDeskripsi").textContent = keterangan;
+        function showBarangInfoSafe(button) {
+            const data = JSON.parse(button.getAttribute('data-barang'));
 
-            document.getElementById("btnEdit").setAttribute("data-id", id);
-            document.getElementById("deleteBtn").setAttribute("data-id", id);
+            document.getElementById("modalGambar").src = data.gambar;
+            document.getElementById("modalNama").textContent = data.nama_barang;
+            document.getElementById("modalQty").textContent = data.stok;
+            document.getElementById("modalMinStok").textContent = data.min_stok;
+            document.getElementById("modalStatus").textContent = data.status;
+            document.getElementById("modalStatus").setAttribute("data-status", data.status);
+            document.getElementById("modalKategori").textContent = data.kategori;
+            document.getElementById("modalKategori").setAttribute("data-kategori", data.kategori);
+            document.getElementById("modalJenisBarang").textContent = data.jns_barang;
+            document.getElementById("modalDeskripsi").textContent = data.keterangan;
+
+            document.getElementById("btnEdit").setAttribute("data-id", data.id);
+            document.getElementById("deleteBtn").setAttribute("data-id", data.id);
 
             const modal = new bootstrap.Modal(document.getElementById("barangModal"));
             modal.show();
@@ -845,7 +855,7 @@
         }
 
         // Close modal when clicking outside
-        window.onclick = function(event) {
+        window.onclick = function (event) {
             if (event.target == modal) {
                 modal.style.display = "none";
                 document.body.style.overflow = "auto";
@@ -917,7 +927,7 @@
             });
         @endif
 
-        document.getElementById("formEditBarang").addEventListener("submit", function(e) {
+        document.getElementById("formEditBarang").addEventListener("submit", function (e) {
             let stokInput = document.getElementById("editStok");
             let minStokInput = document.getElementById("editMinStok");
 
@@ -926,7 +936,7 @@
         });
 
         /* === FILTER JENIS BUTTON === */
-        document.getElementById("FilterJenisBtn").addEventListener("click", function() {
+        document.getElementById("FilterJenisBtn").addEventListener("click", function () {
             const filterModal = new bootstrap.Modal(document.getElementById("filterJenisModal"));
             filterModal.show();
         });
@@ -935,274 +945,274 @@
 
         // Add New Jenis (AJAX - No Refresh) - Admin Only
         @if(session('role') === 'admin')
-        document.getElementById("btnAddJenis").addEventListener("click", async function() {
-            const input = document.getElementById("newJenisInput");
-            const nama = input.value.trim();
+            document.getElementById("btnAddJenis").addEventListener("click", async function () {
+                const input = document.getElementById("newJenisInput");
+                const nama = input.value.trim();
 
-            if (!nama) {
-                alert("Nama jenis barang tidak boleh kosong!");
-                return;
-            }
-
-            try {
-                const response = await fetch("/jenis-barang", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                        "Accept": "application/json"
-                    },
-                    body: JSON.stringify({ nama: nama })
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    // Add to dropdowns
-                    const select = document.getElementById("jenisBarangSelect");
-                    const selectEdit = document.getElementById("jenisBarangSelectEdit");
-
-                    const option = document.createElement("option");
-                    option.value = result.jenis.nama;
-                    option.textContent = result.jenis.nama;
-                    select.appendChild(option);
-
-                    const optionEdit = document.createElement("option");
-                    optionEdit.value = result.jenis.nama;
-                    optionEdit.textContent = result.jenis.nama;
-                    selectEdit.appendChild(optionEdit);
-
-                    // Add to filter chips
-                    const filterContainer = document.getElementById("filterChipsContainer");
-                    const currentSearch = "{{ request('search') }}";
-                    const newChip = document.createElement("a");
-                    newChip.href = `/barang?jenis=${encodeURIComponent(result.jenis.nama)}${currentSearch ? '&search=' + currentSearch : ''}`;
-                    newChip.className = "filter-chip";
-                    newChip.textContent = result.jenis.nama;
-                    filterContainer.appendChild(newChip);
-
-                    // Add to list
-                    let listContainer = document.getElementById("jenisListContainer");
-                    if (!listContainer) {
-                        const emptyMessage = document.querySelector('.text-muted.text-center');
-                        if (emptyMessage) emptyMessage.remove();
-
-                        listContainer = document.createElement("div");
-                        listContainer.className = "jenis-list";
-                        listContainer.id = "jenisListContainer";
-                        document.querySelector('#filterJenisModal .modal-body > div:last-child').appendChild(listContainer);
-                    }
-
-                    const jenisItem = document.createElement("div");
-                    jenisItem.className = "jenis-item";
-                    jenisItem.setAttribute("data-id", result.jenis.id);
-                    jenisItem.innerHTML = `
-                        <span class="jenis-item-name">${result.jenis.nama}</span>
-                        <div class="jenis-item-actions">
-                            <button type="button" class="btn-jenis-action btn-jenis-edit" onclick="editJenis(${result.jenis.id}, '${result.jenis.nama.replace(/'/g, "\\'")}')">
-                                Edit
-                            </button>
-                            <button type="button" class="btn-jenis-action btn-jenis-delete" onclick="deleteJenis(${result.jenis.id}, '${result.jenis.nama.replace(/'/g, "\\'")}')">
-                                Hapus
-                            </button>
-                        </div>
-                    `;
-                    listContainer.appendChild(jenisItem);
-
-                    input.value = "";
-                    showToast("Jenis barang berhasil ditambahkan!", "success");
-                } else {
-                    alert(result.message || "Gagal menambahkan jenis barang");
+                if (!nama) {
+                    alert("Nama jenis barang tidak boleh kosong!");
+                    return;
                 }
-            } catch (error) {
-                console.error("Error:", error);
-                alert("Terjadi kesalahan saat menambahkan jenis barang");
-            }
-        });
+
+                try {
+                    const response = await fetch("/jenis-barang", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({ nama: nama })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Add to dropdowns
+                        const select = document.getElementById("jenisBarangSelect");
+                        const selectEdit = document.getElementById("jenisBarangSelectEdit");
+
+                        const option = document.createElement("option");
+                        option.value = result.jenis.nama;
+                        option.textContent = result.jenis.nama;
+                        select.appendChild(option);
+
+                        const optionEdit = document.createElement("option");
+                        optionEdit.value = result.jenis.nama;
+                        optionEdit.textContent = result.jenis.nama;
+                        selectEdit.appendChild(optionEdit);
+
+                        // Add to filter chips
+                        const filterContainer = document.getElementById("filterChipsContainer");
+                        const currentSearch = "{{ request('search') }}";
+                        const newChip = document.createElement("a");
+                        newChip.href = `/barang?jenis=${encodeURIComponent(result.jenis.nama)}${currentSearch ? '&search=' + currentSearch : ''}`;
+                        newChip.className = "filter-chip";
+                        newChip.textContent = result.jenis.nama;
+                        filterContainer.appendChild(newChip);
+
+                        // Add to list
+                        let listContainer = document.getElementById("jenisListContainer");
+                        if (!listContainer) {
+                            const emptyMessage = document.querySelector('.text-muted.text-center');
+                            if (emptyMessage) emptyMessage.remove();
+
+                            listContainer = document.createElement("div");
+                            listContainer.className = "jenis-list";
+                            listContainer.id = "jenisListContainer";
+                            document.querySelector('#filterJenisModal .modal-body > div:last-child').appendChild(listContainer);
+                        }
+
+                        const jenisItem = document.createElement("div");
+                        jenisItem.className = "jenis-item";
+                        jenisItem.setAttribute("data-id", result.jenis.id);
+                        jenisItem.innerHTML = `
+                                        <span class="jenis-item-name">${result.jenis.nama}</span>
+                                        <div class="jenis-item-actions">
+                                            <button type="button" class="btn-jenis-action btn-jenis-edit" onclick="editJenis(${result.jenis.id}, '${result.jenis.nama.replace(/'/g, "\\'")}')">
+                                                Edit
+                                            </button>
+                                            <button type="button" class="btn-jenis-action btn-jenis-delete" onclick="deleteJenis(${result.jenis.id}, '${result.jenis.nama.replace(/'/g, "\\'")}')">
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    `;
+                        listContainer.appendChild(jenisItem);
+
+                        input.value = "";
+                        showToast("Jenis barang berhasil ditambahkan!", "success");
+                    } else {
+                        alert(result.message || "Gagal menambahkan jenis barang");
+                    }
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Terjadi kesalahan saat menambahkan jenis barang");
+                }
+            });
         @endif
 
         // Edit Jenis (AJAX - No Refresh) - Admin Only
         window.editJenis = function(id, nama) {
             @if(session('role') === 'admin')
-            document.getElementById("editJenisNama").value = nama;
-            document.getElementById("formEditJenis").setAttribute("data-id", id);
+                document.getElementById("editJenisNama").value = nama;
+                document.getElementById("formEditJenis").setAttribute("data-id", id);
 
-            const editModal = new bootstrap.Modal(document.getElementById("editJenisModal"));
-            editModal.show();
+                const editModal = new bootstrap.Modal(document.getElementById("editJenisModal"));
+                editModal.show();
             @endif
-        }
+                }
 
         @if(session('role') === 'admin')
-        document.getElementById("btnSaveEditJenis").addEventListener("click", async function() {
-            const id = document.getElementById("formEditJenis").getAttribute("data-id");
-            const nama = document.getElementById("editJenisNama").value.trim();
+            document.getElementById("btnSaveEditJenis").addEventListener("click", async function () {
+                const id = document.getElementById("formEditJenis").getAttribute("data-id");
+                const nama = document.getElementById("editJenisNama").value.trim();
 
-            if (!nama) {
-                alert("Nama jenis barang tidak boleh kosong!");
-                return;
-            }
+                if (!nama) {
+                    alert("Nama jenis barang tidak boleh kosong!");
+                    return;
+                }
 
-            try {
-                const response = await fetch(`/jenis-barang/${id}`, {
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                        "Accept": "application/json"
-                    },
-                    body: JSON.stringify({ nama: nama })
-                });
+                try {
+                    const response = await fetch(`/jenis-barang/${id}`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({ nama: nama })
+                    });
 
-                const result = await response.json();
+                    const result = await response.json();
 
-                if (result.success) {
-                    // Update dropdowns
-                    const select = document.getElementById("jenisBarangSelect");
-                    const selectEdit = document.getElementById("jenisBarangSelectEdit");
-                    const currentSelectedValue = selectEdit.value;
+                    if (result.success) {
+                        // Update dropdowns
+                        const select = document.getElementById("jenisBarangSelect");
+                        const selectEdit = document.getElementById("jenisBarangSelectEdit");
+                        const currentSelectedValue = selectEdit.value;
 
-                    [select, selectEdit].forEach(dropdown => {
-                        const options = dropdown.querySelectorAll("option");
-                        options.forEach(option => {
-                            if (option.value === result.oldNama) {
-                                option.value = result.jenis.nama;
-                                option.textContent = result.jenis.nama;
+                        [select, selectEdit].forEach(dropdown => {
+                            const options = dropdown.querySelectorAll("option");
+                            options.forEach(option => {
+                                if (option.value === result.oldNama) {
+                                    option.value = result.jenis.nama;
+                                    option.textContent = result.jenis.nama;
+                                }
+                            });
+                        });
+
+                        if (currentSelectedValue === result.oldNama) {
+                            selectEdit.value = result.jenis.nama;
+                        }
+
+                        // Update filter chips
+                        const filterChips = document.querySelectorAll('.filter-chip');
+                        filterChips.forEach(chip => {
+                            if (chip.textContent.trim() === result.oldNama) {
+                                const currentSearch = "{{ request('search') }}";
+                                chip.href = `/barang?jenis=${encodeURIComponent(result.jenis.nama)}${currentSearch ? '&search=' + currentSearch : ''}`;
+                                chip.textContent = result.jenis.nama;
                             }
                         });
-                    });
 
-                    if (currentSelectedValue === result.oldNama) {
-                        selectEdit.value = result.jenis.nama;
-                    }
-
-                    // Update filter chips
-                    const filterChips = document.querySelectorAll('.filter-chip');
-                    filterChips.forEach(chip => {
-                        if (chip.textContent.trim() === result.oldNama) {
-                            const currentSearch = "{{ request('search') }}";
-                            chip.href = `/barang?jenis=${encodeURIComponent(result.jenis.nama)}${currentSearch ? '&search=' + currentSearch : ''}`;
-                            chip.textContent = result.jenis.nama;
+                        // Update in list
+                        const jenisItem = document.querySelector(`#jenisListContainer .jenis-item[data-id="${id}"]`);
+                        if (jenisItem) {
+                            jenisItem.querySelector(".jenis-item-name").textContent = result.jenis.nama;
+                            const editBtn = jenisItem.querySelector(".btn-jenis-edit");
+                            editBtn.setAttribute("onclick", `editJenis(${id}, '${result.jenis.nama.replace(/'/g, "\\'")}')`);
+                            const deleteBtn = jenisItem.querySelector(".btn-jenis-delete");
+                            deleteBtn.setAttribute("onclick", `deleteJenis(${id}, '${result.jenis.nama.replace(/'/g, "\\'")}')`);
                         }
-                    });
 
-                    // Update in list
-                    const jenisItem = document.querySelector(`#jenisListContainer .jenis-item[data-id="${id}"]`);
-                    if (jenisItem) {
-                        jenisItem.querySelector(".jenis-item-name").textContent = result.jenis.nama;
-                        const editBtn = jenisItem.querySelector(".btn-jenis-edit");
-                        editBtn.setAttribute("onclick", `editJenis(${id}, '${result.jenis.nama.replace(/'/g, "\\'")}')`);
-                        const deleteBtn = jenisItem.querySelector(".btn-jenis-delete");
-                        deleteBtn.setAttribute("onclick", `deleteJenis(${id}, '${result.jenis.nama.replace(/'/g, "\\'")}')`);
+                        bootstrap.Modal.getInstance(document.getElementById("editJenisModal")).hide();
+                        showToast("Jenis barang berhasil diupdate!", "warning");
+                    } else {
+                        alert(result.message || "Gagal mengupdate jenis barang");
                     }
-
-                    bootstrap.Modal.getInstance(document.getElementById("editJenisModal")).hide();
-                    showToast("Jenis barang berhasil diupdate!", "warning");
-                } else {
-                    alert(result.message || "Gagal mengupdate jenis barang");
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Terjadi kesalahan saat mengupdate jenis barang");
                 }
-            } catch (error) {
-                console.error("Error:", error);
-                alert("Terjadi kesalahan saat mengupdate jenis barang");
-            }
-        });
+            });
         @endif
 
         // Delete Jenis (AJAX - No Refresh) - Admin Only
         window.deleteJenis = function(id, nama) {
             @if(session('role') === 'admin')
-            document.getElementById("deleteJenisName").textContent = nama;
-            document.getElementById("formDeleteJenis").setAttribute("data-id", id);
+                document.getElementById("deleteJenisName").textContent = nama;
+                document.getElementById("formDeleteJenis").setAttribute("data-id", id);
 
-            const deleteModal = new bootstrap.Modal(document.getElementById("deleteJenisModal"));
-            deleteModal.show();
+                const deleteModal = new bootstrap.Modal(document.getElementById("deleteJenisModal"));
+                deleteModal.show();
             @endif
-        }
+                }
 
         @if(session('role') === 'admin')
-        document.getElementById("formDeleteJenis").addEventListener("submit", async function(e) {
-            e.preventDefault();
+            document.getElementById("formDeleteJenis").addEventListener("submit", async function (e) {
+                e.preventDefault();
 
-            const id = this.getAttribute("data-id");
+                const id = this.getAttribute("data-id");
 
-            try {
-                const response = await fetch(`/jenis-barang/${id}`, {
-                    method: "DELETE",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
-                        "Accept": "application/json"
-                    }
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    // Remove from dropdowns
-                    const select = document.getElementById("jenisBarangSelect");
-                    const selectEdit = document.getElementById("jenisBarangSelectEdit");
-                    const currentSelectedValue = selectEdit.value;
-
-                    [select, selectEdit].forEach(dropdown => {
-                        const options = dropdown.querySelectorAll("option");
-                        options.forEach(option => {
-                            if (option.value === result.deletedNama) {
-                                option.remove();
-                            }
-                        });
-                    });
-
-                    if (currentSelectedValue === result.deletedNama) {
-                        selectEdit.selectedIndex = 0;
-                    }
-
-                    // Remove from filter chips
-                    const filterChips = document.querySelectorAll('.filter-chip');
-                    filterChips.forEach(chip => {
-                        if (chip.textContent.trim() === result.deletedNama) {
-                            chip.remove();
+                try {
+                    const response = await fetch(`/jenis-barang/${id}`, {
+                        method: "DELETE",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
+                            "Accept": "application/json"
                         }
                     });
 
-                    // Remove from list
-                    const jenisItem = document.querySelector(`#jenisListContainer .jenis-item[data-id="${id}"]`);
-                    if (jenisItem) {
-                        jenisItem.remove();
-                    }
+                    const result = await response.json();
 
-                    // Check if list is empty
-                    const listContainer = document.getElementById("jenisListContainer");
-                    if (listContainer && listContainer.children.length === 0) {
-                        listContainer.remove();
-                        const emptyMsg = document.createElement("p");
-                        emptyMsg.className = "text-muted text-center";
-                        emptyMsg.style.fontSize = "13px";
-                        emptyMsg.style.marginTop = "10px";
-                        emptyMsg.textContent = "Belum ada jenis barang";
-                        document.querySelector('#filterJenisModal .modal-body > div:last-child').appendChild(emptyMsg);
-                    }
+                    if (result.success) {
+                        // Remove from dropdowns
+                        const select = document.getElementById("jenisBarangSelect");
+                        const selectEdit = document.getElementById("jenisBarangSelectEdit");
+                        const currentSelectedValue = selectEdit.value;
 
-                    bootstrap.Modal.getInstance(document.getElementById("deleteJenisModal")).hide();
-                    showToast("Jenis barang berhasil dihapus!", "danger");
-                } else {
-                    alert(result.message || "Gagal menghapus jenis barang");
+                        [select, selectEdit].forEach(dropdown => {
+                            const options = dropdown.querySelectorAll("option");
+                            options.forEach(option => {
+                                if (option.value === result.deletedNama) {
+                                    option.remove();
+                                }
+                            });
+                        });
+
+                        if (currentSelectedValue === result.deletedNama) {
+                            selectEdit.selectedIndex = 0;
+                        }
+
+                        // Remove from filter chips
+                        const filterChips = document.querySelectorAll('.filter-chip');
+                        filterChips.forEach(chip => {
+                            if (chip.textContent.trim() === result.deletedNama) {
+                                chip.remove();
+                            }
+                        });
+
+                        // Remove from list
+                        const jenisItem = document.querySelector(`#jenisListContainer .jenis-item[data-id="${id}"]`);
+                        if (jenisItem) {
+                            jenisItem.remove();
+                        }
+
+                        // Check if list is empty
+                        const listContainer = document.getElementById("jenisListContainer");
+                        if (listContainer && listContainer.children.length === 0) {
+                            listContainer.remove();
+                            const emptyMsg = document.createElement("p");
+                            emptyMsg.className = "text-muted text-center";
+                            emptyMsg.style.fontSize = "13px";
+                            emptyMsg.style.marginTop = "10px";
+                            emptyMsg.textContent = "Belum ada jenis barang";
+                            document.querySelector('#filterJenisModal .modal-body > div:last-child').appendChild(emptyMsg);
+                        }
+
+                        bootstrap.Modal.getInstance(document.getElementById("deleteJenisModal")).hide();
+                        showToast("Jenis barang berhasil dihapus!", "danger");
+                    } else {
+                        alert(result.message || "Gagal menghapus jenis barang");
+                    }
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Terjadi kesalahan saat menghapus jenis barang");
                 }
-            } catch (error) {
-                console.error("Error:", error);
-                alert("Terjadi kesalahan saat menghapus jenis barang");
-            }
-        });
+            });
         @endif
 
         // Helper function for toast notifications
         function showToast(message, type) {
             const toastHtml = `
-                <div class="toast text-bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
-                    <div class="d-flex">
-                        <div class="toast-body">${message}</div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-                    </div>
-                </div>
-            `;
+                        <div class="toast text-bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="d-flex">
+                                <div class="toast-body">${message}</div>
+                                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                            </div>
+                        </div>
+                    `;
 
             const container = document.querySelector('.toast-container');
             const tempDiv = document.createElement('div');
@@ -1220,12 +1230,12 @@
     </script>
 
     @if(session('role') !== "admin")
-    <script>
-        document.getElementById("FilterJenisBtn").addEventListener("click", function() {
-            const filterModal = new bootstrap.Modal(document.getElementById("filterJenisModal"));
-            filterModal.show();
-        });
-    </script>
+        <script>
+            document.getElementById("FilterJenisBtn").addEventListener("click", function () {
+                const filterModal = new bootstrap.Modal(document.getElementById("filterJenisModal"));
+                filterModal.show();
+            });
+        </script>
     @endif
 
 @endsection
